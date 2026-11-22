@@ -75,6 +75,7 @@ test('Multiple weddings, per-album passwords and admin UI', { timeout: 120000 },
     });
     await t.test('independent main and ceremony passwords, toggle persistence, and sanitized public data',async()=>{
       const body={id:'new',title:'Aman & Reena',thumbnail:'/assets/live-event-default.png',driveUrl:url('main'),passwordEnabled:true,password:'main1234',albums:{
+        engagement:{driveUrl:url('engagement'),passwordEnabled:true,password:'9090'},
         chulmati:{driveUrl:url('chulmati'),passwordEnabled:true,password:'1111'},
         haldi:{driveUrl:url('haldi'),passwordEnabled:true,password:'2222'},
         devpoojan:{driveUrl:url('devpoojan'),passwordEnabled:false},
@@ -89,7 +90,7 @@ test('Multiple weddings, per-album passwords and admin UI', { timeout: 120000 },
       const open=async(album,password,weddingPassword='main1234')=>post('/api/wedding-open',{id:weddingId,album,password,weddingPassword},false);
       assert.equal((await open('haldi','1111')).status,401);
       assert.equal((await open('haldi','2222','bad')).status,401);
-      for(const [album,password] of Object.entries({main:'',chulmati:'1111',haldi:'2222',devpoojan:'',barat:'3333',reception:'4444'})){
+      for(const [album,password] of Object.entries({main:'',engagement:'9090',chulmati:'1111',haldi:'2222',devpoojan:'',barat:'3333',reception:'4444'})){
         const response=await open(album,password);assert.equal(response.status,200);assert.equal(JSON.parse(response.text).url,url(album));
       }
       assert.equal((await open('unknown','')).status,404);
@@ -118,8 +119,9 @@ test('Multiple weddings, per-album passwords and admin UI', { timeout: 120000 },
       assert.equal(await draft.locator('[data-album="main"] img').isVisible(),false);
       await draft.locator('[data-field="title"]').fill('Browser Wedding');
       const image=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=180;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#0891b2';ctx.fillRect(0,0,180,100);return c.toDataURL('image/png').split(',')[1];});
+      assert.deepEqual(await draft.locator('[data-album]').evaluateAll(nodes=>nodes.map(n=>n.dataset.album)),['main','engagement','chulmati','devpoojan','haldi','barat','reception']);
       const upload={name:'wedding.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')};
-      for(const key of ['main','chulmati','devpoojan','haldi','barat','reception']){
+      for(const key of ['main','engagement','chulmati','devpoojan','haldi','barat','reception']){
         const album=draft.locator('[data-album="'+key+'"]');await album.locator('input[type=file]').setInputFiles(upload);await album.locator('[data-field="link"]').fill(url('browser-'+key));
         if(key==='haldi'||key==='chulmati'){await album.locator('[data-field="passwordEnabled"]').check();await album.locator('[data-field="password"]').fill(key==='haldi'?'5566':'7788');}
       }
@@ -143,6 +145,9 @@ test('Multiple weddings, per-album passwords and admin UI', { timeout: 120000 },
       if(process.env.WEDDING_SCREENSHOT)await editor.screenshot({path:process.env.WEDDING_SCREENSHOT.replace('.png','-mobile.png')});
       await page.setViewportSize({width:1280,height:1000});
       await page.goto(origin+'/');await page.getByRole('link',{name:'Open wedding Browser Wedding',exact:true}).click();await page.waitForURL(origin+'/live-wedding?id='+id);
+      assert.equal(await page.locator('.album').first().getAttribute('data-album'),'engagement');
+      await page.locator('.album[data-album="engagement"]').click();await page.waitForURL(url('browser-engagement'));
+      await page.goto(origin+'/live-wedding?id='+id);
       await page.locator('.album[data-album="haldi"]').click();await page.waitForURL(url('browser-haldi'));
       await page.goto(origin+'/live-wedding?id='+id);await page.locator('.album[data-album="chulmati"]').click();await page.locator('#albumPassword').fill('5566');await page.locator('#passwordSubmit').click();await page.waitForFunction(()=>document.getElementById('passwordError').textContent.includes('Password sahi nahi'));
       await page.locator('#albumPassword').fill('7788');await page.locator('#passwordSubmit').click();await page.waitForURL(url('browser-chulmati'));

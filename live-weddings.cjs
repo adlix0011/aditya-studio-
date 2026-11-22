@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
-const keys = ['chulmati', 'devpoojan', 'haldi', 'barat', 'reception'];
-const labels = { chulmati:'Chulmati', devpoojan:'Devpoojan', haldi:'Haldi', barat:'Barat', reception:'Reception' };
+const keys = ['engagement', 'chulmati', 'devpoojan', 'haldi', 'barat', 'reception'];
+const labels = { engagement:'Engagement',chulmati:'Chulmati', devpoojan:'Devpoojan', haldi:'Haldi', barat:'Barat', reception:'Reception' };
 function rows(settings) {
   const first = settings.liveWedding;
   return [...(first && !first.deleted ? [{ ...first, id:'legacy' }] : []), ...(Array.isArray(settings.liveWeddings) ? settings.liveWeddings : [])];
@@ -9,7 +9,7 @@ function album(row, key) {
   const value = (row.albums || {})[key];
   if (value && typeof value === 'object') return value;
   // Older weddings used one shared download link and string thumbnails.
-  return { thumbnail: value || '', driveUrl:row.driveUrl || '', passwordEnabled:false, passwordHash:'' };
+  return { thumbnail: value || '', driveUrl:key==='engagement' && value === undefined ? '' : row.driveUrl || '', passwordEnabled:false, passwordHash:'' };
 }
 function visible(row, mediaUrl, admin = false) {
   const access = item => ({ ...(admin ? { driveUrl:item.driveUrl || '', passwordSet:!!item.passwordHash } : {}), available:!!item.driveUrl, passwordEnabled:!!item.passwordEnabled });

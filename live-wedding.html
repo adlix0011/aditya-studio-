@@ -5,7 +5,7 @@
 <dialog id="passwordDialog" class="password-dialog" aria-labelledby="passwordHeading"><form id="passwordForm"><h2 id="passwordHeading">Enter password</h2><label for="albumPassword">Password</label><input id="albumPassword" type="password" autocomplete="off" required maxlength="80"><p id="passwordError" class="password-error" role="alert"></p><div class="password-actions"><button type="submit" id="passwordSubmit">Open album</button><button type="button" id="passwordCancel">Cancel</button></div></form></dialog>
 <script>
 (function(){
-  const labels={chulmati:'Chulmati',devpoojan:'Devpoojan',haldi:'Haldi',barat:'Barat',reception:'Reception'};
+  const labels={engagement:'Engagement',chulmati:'Chulmati',devpoojan:'Devpoojan',haldi:'Haldi',barat:'Barat',reception:'Reception'};
   const get=id=>document.getElementById(id),dialog=get('passwordDialog'),field=get('albumPassword'),error=get('passwordError');
   let wedding,id,weddingPassword='',onPassword,onCancel,busy=false;
   async function request(url,body){

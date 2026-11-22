@@ -1260,7 +1260,7 @@ function defaultSettings() {
     gallerySamples: { wedding: [], birthday: [], baby: [], prewedding: [], reel: [] },
     gallerySamplesConfigured: false,
     // One clickable live-wedding card. Admin uploads its thumbnail and pastes the Google Drive folder/file link.
-    liveWedding: { title: 'Rahul Sharan & Anita Sharma', thumbnail: '', driveUrl: '', albums: { chulmati:'', devpoojan:'', haldi:'', barat:'', reception:'' } },
+    liveWedding: { title: 'Rahul Sharan & Anita Sharma', thumbnail: '', driveUrl: '', albums: { engagement:'', chulmati:'', devpoojan:'', haldi:'', barat:'', reception:'' } },
     liveEvent: { thumbnail:'/assets/live-event-default.png', driveUrl:'https://drive.google.com/drive/folders/1J0umA6teo_VHb6tDOZqPtieY1RYGIBwt?usp=sharing', passwordHash:'a8d0b6f0939cfd883251f62b265f971ef8a5ab97eee32b91460f08b965601d93' },
     liveEvents: [],
     marketplacePosters: [],
@@ -8096,7 +8096,7 @@ setInterval(loadWhatsAppRelayHealth, 10_000);
 </script>
 <script src="/admin-hero-recovery.js" defer></script>
 <script src="/admin-live-events.js?v=3" defer></script>
-<script src="/admin-live-weddings.js?v=1" defer></script>
+<script src="/admin-live-weddings.js?v=2" defer></script>
 </body></html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, max-age=0' });
     return res.end(html);
