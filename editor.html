@@ -756,7 +756,7 @@ function run(form,lock){
 }
 async function teamList(){return (await editorRequest('team')).team}
 const presenceApi='/api/editor/attendance'
-let myId,myMobile,monthKey='',attendanceUser,boardVersion=0
+var myId,myMobile,monthKey='',attendanceUser,boardVersion=0
 async function presenceRequest(method='GET'){
  const response=await fetch(presenceApi+'?mobile='+encodeURIComponent(myMobile),{method,headers:{'Content-Type':'application/json'},cache:'no-store'})
  const data=await response.json().catch(()=>({}))
