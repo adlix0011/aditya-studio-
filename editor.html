@@ -65,7 +65,7 @@ header .actions{justify-self:end;grid-column:3;grid-row:1}
 header .avatar{background:#353457;color:#eceaff;border:1px solid #575680}
 @media(max-width:1050px){header .date{display:none}header nav{height:92px}.studioLogo{width:126px}}
 @media(max-width:730px){header nav{height:78px;gap:0}header .brand{gap:7px}.studioLogo{width:94px}.studioTitle{font-size:clamp(18px,4vw,25px)}header .avatar{display:none}header #theme{padding:7px 9px;font-size:13px}}
-@media(max-width:540px){header nav{height:72px}.studioLogo{width:clamp(68px,20vw,94px)}.studioTitle{flex-direction:column;align-items:center;gap:3px;font-size:clamp(16px,4.6vw,23px)}.studioTitle span:last-child{font-size:.78em;letter-spacing:.16em;text-transform:uppercase}header #theme{padding:7px;font-size:12px}}
+@media(max-width:540px){header nav{height:72px}.studioLogo{width:clamp(76px,22vw,108px)}.studioTitle{flex-direction:row;align-items:center;gap:.18em;font-size:clamp(18px,5.1vw,25px);white-space:nowrap}.studioTitle span:last-child{font-size:1em;letter-spacing:-.045em;text-transform:none}header #theme{padding:7px;font-size:12px}}
 @media(max-width:360px){header #theme{width:32px;overflow:hidden;padding:6px;display:block;text-align:left;color:transparent;text-shadow:none}header #theme:first-letter{color:white}}
 body.locked main,body.locked #memberBar,body.locked header .date,body.locked #message{display:none!important}
 body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 46%),radial-gradient(ellipse at 92% 70%,#048fc110,transparent 48%),var(--page,#f5f6fb)}
@@ -660,6 +660,7 @@ function notice(form,message,ok=false){
  const msg=form.querySelector('.authMsg')
  msg.classList.toggle('ok',ok);msg.textContent=message
 }
+function showVerification(){login.hidden=true;reg.hidden=true;el('verificationView').hidden=false;el('entry').classList.remove('register')}
 function switchTo(register){
  if(working)return
  el('verificationView').hidden=true
@@ -858,7 +859,7 @@ async function submit(e){
  el('entry').hidden=true
  document.body.classList.remove('locked');window.scrollTo(0,0);refreshPresence()
  }
- }catch(err){notice(f,err.message||'Unable to reach editor server. Please retry.')}
+ }catch(err){if(f===login&&/verification/i.test(err.message||''))showVerification();else notice(f,err.message||'Unable to reach editor server. Please retry.')}
  finally{run(f,false)}
 }
 login.onsubmit=reg.onsubmit=submit
