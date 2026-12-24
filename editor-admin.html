@@ -16,4 +16,7 @@ function render(){
 }
 async function load(){$('refresh').disabled=true;$('status').className='';$('status').textContent='Loading editor accounts…';try{rows=(await request('/admin/editor-accounts/data')).accounts.sort((a,b)=>Number(a.verified)-Number(b.verified)||String(b.createdAt).localeCompare(String(a.createdAt)));render();$('status').textContent='Profiles updated just now.'}catch(e){$('status').className='error';$('status').textContent=e.message;$('empty').hidden=true}finally{$('refresh').disabled=false}}
 $('refresh').onclick=load;$('search').oninput=render;$('filter').onchange=render;load();
+</script><script>
+async function refreshPoints(){try{const response=await fetch('/admin/editor-accounts/data',{credentials:'same-origin',cache:'no-store'}),data=await response.json();if(!data.ok)return;for(const card of document.querySelectorAll('.card')){const name=card.querySelector('h2')?.textContent.trim(),row=data.accounts.find(x=>x.fullName===name);if(!row)continue;let box=card.querySelector('.pointSummary');if(!box){box=document.createElement('div');box.className='pointSummary';card.querySelector('dl')?.append(box)}box.textContent='Points: '+(row.points||0)+' total · Work '+(row.workPoints||0)+' · Attendance '+(row.attendancePoints||0)}}catch{}}
+setInterval(refreshPoints,15000);refreshPoints()
 </script></html>
