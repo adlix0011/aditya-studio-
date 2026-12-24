@@ -48,7 +48,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'editor-admin.html')));return true;
         }
         if(req.method==='GET'&&url.pathname==='/admin/editor-accounts/data'){
-          const accounts=await serial(async()=>Promise.all((await list('accounts')).map(async x=>{const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);return {mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal};})));
+          const accounts=await serial(async()=>Promise.all((await list('accounts')).map(async x=>{const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);return {mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal};})));
           send(200,{ok:true,accounts});return true;
         }
         if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/verify'){
@@ -89,7 +89,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           if(user.verified!==true)fail('Your registration is waiting for Aditya Studio verification.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
           if(user.deviceId&&user.deviceId!==deviceId)fail('This editor account is already linked to another device.',403);
-          if(!user.deviceId){user={...user,deviceId};await put('accounts',phone,user);}
+          user={...user,deviceId:user.deviceId||deviceId,lastLoginIp:requestIp(req),lastLoginAt:new Date().toISOString()};
+          await put('accounts',phone,user);
           await startSession(req,res,user);return {ok:true,user:clean(user)};
         }
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
