@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Aditya Studio</string>
-    <string name="title_activity_main">Aditya Studio</string>
-    <string name="package_name">store.adityastudio.app</string>
-    <string name="custom_url_scheme">store.adityastudio.app</string>
+    <string name="app_name">AS Editor</string>
+    <string name="title_activity_main">AS Editor</string>
+    <string name="package_name">store.adityastudio.editor</string>
+    <string name="custom_url_scheme">store.adityastudio.editor</string>
 </resources>
