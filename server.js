@@ -2194,6 +2194,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   // New luxury homepage (Artisan Collection)
+  if ((req.method === 'GET' || req.method === 'HEAD') && (urlPath === '/editor' || urlPath === '/editor/')) {
+    return fs.readFile(path.join(__dirname, 'editor.html'), (error, data) => {
+      if (error) { res.writeHead(500, {'Content-Type':'text/plain; charset=utf-8'}); return res.end('Editor page unavailable'); }
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-cache'});
+      res.end(req.method === 'HEAD' ? undefined : data);
+    });
+  }
+
   if (req.method === 'GET' && (urlPath === '/live-wedding' || urlPath === '/live-wedding.html')) {
     return fs.readFile(path.join(__dirname, 'live-wedding.html'), (err, data) => { if(err){res.writeHead(404);return res.end('Live wedding page missing');} res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(data); });
   }
