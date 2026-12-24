@@ -61,7 +61,6 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
             const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),deviceId,verified:false,scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
             await put('accounts',phone,user);return {ok:true,user:clean(user)};
           }
-          if(user.deviceId&&user.deviceId!==deviceId)fail('This mobile number is already linked to another device.',403);
           if(user.verified!==true)fail('Your registration is waiting for Aditya Studio verification.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
           if(!user.deviceId){user={...user,deviceId};await put('accounts',phone,user);}
