@@ -918,7 +918,7 @@ async function submit(e){
  }
  const account=loginResult.user
  login.reset()
- myMobile=mobile;myId=editorId(account);enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account)
+ myMobile=mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true
  document.body.classList.remove('locked');window.scrollTo(0,0);refreshPresence()
  }
@@ -927,7 +927,7 @@ async function submit(e){
 }
 login.onsubmit=reg.onsubmit=submit
 el('logout').onclick=async()=>{try{await editorRequest('logout',{});location.reload()}catch(error){result.textContent=error.message}}
-editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
+editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })()</script><script>(()=>{const r=document.documentElement,b=document.getElementById('theme')
 const set=t=>{r.dataset.theme=t;b.textContent=t==='dark'?'☀️ Day':'🌙 Dark'}
