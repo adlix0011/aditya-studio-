@@ -58,6 +58,13 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           await serial(async()=>{const phone=mobile(body.mobile),user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await put('accounts',phone,{...user,verified:true,verifiedAt:new Date().toISOString()});});
           send(200,{ok:true});return true;
         }
+        if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/reset-device'){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+          const body=await readBody(req,10000);
+          await serial(async()=>{const phone=mobile(body.mobile),user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await put('accounts',phone,{...user,deviceId:'',lastLoginIp:'',lastLoginAt:null,version:(user.version||1)+1});});
+          send(200,{ok:true});return true;
+        }
         if(req.method==='POST'&&['/admin/editor-accounts/reject','/admin/editor-accounts/delete'].includes(url.pathname)){
           if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
           const body=await readBody(req,10000),phone=mobile(body.mobile);
