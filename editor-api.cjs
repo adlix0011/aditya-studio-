@@ -104,8 +104,13 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             for(const account of team){
               const record=await get('work',account.scope),items=record?.items||[],previous=items.find(item=>item.id===id);
               if(!previous)continue;
-              const input={...previous,...body,id,photo:Object.prototype.hasOwnProperty.call(body,'photo')?body.photo:previous.photo};
+              // A post edit must not fail just because an unchanged legacy photo
+              // is large or uses an older URL format. Validate only a newly
+              // uploaded photo, then keep the stored photo as-is otherwise.
+              const input={...previous,...body,id};
+              delete input.photo;
               const item=work(input,previous,team);
+              item.photo=Object.prototype.hasOwnProperty.call(body,'photo')&&body.photo?photo(body.photo):(previous.photo||'');
               items[items.indexOf(previous)]=item;await put('work',account.scope,{items});return item;
             }
             fail('Work post not found.',404);

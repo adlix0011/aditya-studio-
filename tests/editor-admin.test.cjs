@@ -15,3 +15,17 @@ for(const mode of ['file','mongo'])test('Admin lists and verifies the registrati
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
 test('Disconnected configured database returns an error instead of an empty list',async()=>{const api=create({dataDir:'unused',getDb:()=>null,mongoConfigured:()=>true,isAdminAuthed:()=>true});let status,body;await api({url:'/admin/editor-accounts/data',method:'GET',headers:{},socket:{}},{writeHead:s=>status=s,end:s=>body=JSON.parse(s)});assert.equal(status,503);assert.equal(body.ok,false)});
+test('Admin can update post details without re-uploading a legacy photo',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'editor-admin-work-'));
+ const api=create({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,isAdminAuthed:()=>true,readBody:async req=>req.body});
+ async function call(url,body){let status,result;const req={url,method:body?'POST':'GET',body,headers:{host:'localhost',...(body?{'content-type':'application/json'}:{})},socket:{remoteAddress:'127.0.0.1'}};const res={writeHead:s=>status=s,setHeader:()=>{},end:value=>result=JSON.parse(value)};await api(req,res);return {status,result}}
+ try{
+  const mobile='9876543210';
+  assert.equal((await call('/api/editor/register',{mobile,password:'test-password',deviceId:'admin-work-device',fullName:'Test Editor',village:'Studio town',address:'Test address',skills:['Editing']})).status,200);
+  assert.equal((await call('/admin/editor-accounts/verify',{mobile})).status,200);
+  const account=JSON.parse(fs.readFileSync(path.join(dir,'editor-data.json'))).accounts[mobile];
+  const data=JSON.parse(fs.readFileSync(path.join(dir,'editor-data.json')));data.work={[account.scope]:{items:[{id:'legacy-post',rev:1,title:'Old title',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',kind:'Photo Design',client:'Old client',photo:'https://legacy.example/post.jpg'}]}};fs.writeFileSync(path.join(dir,'editor-data.json'),JSON.stringify(data));
+  const updated=await call('/admin/editor-accounts/work-update',{id:'legacy-post',title:'New title',client:'New client',kind:'Photo Design',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',editorId:''});
+  assert.equal(updated.status,200);assert.equal(updated.result.item.title,'New title');assert.equal(updated.result.item.photo,'https://legacy.example/post.jpg');
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
