@@ -88,6 +88,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           }
           if(user.verified!==true)fail('Your registration is waiting for Aditya Studio verification.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
+          if(user.deviceId&&user.deviceId!==deviceId)fail('This editor account is already linked to another device.',403);
           if(!user.deviceId){user={...user,deviceId};await put('accounts',phone,user);}
           await startSession(req,res,user);return {ok:true,user:clean(user)};
         }

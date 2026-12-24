@@ -9,10 +9,11 @@ test('Editor accounts and work persist independently across browsers and restart
  async function api(route,body,cookie){const res=await fetch(origin+'/api/editor/'+route,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},body:body?JSON.stringify(body):undefined});return {status:res.status,body:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};}
  try{
   await start();assert.equal((await api('me')).status,401);
-  const profile={mobile:'9876543210',password:'editor-pass-123',fullName:'Test Editor',village:'Test village',address:'Test address',skills:['Photo Editing']};
+  const profile={mobile:'9876543210',password:'editor-pass-123',deviceId:'test-device',fullName:'Test Editor',village:'Test village',address:'Test address',skills:['Photo Editing']};
   assert.equal((await api('register',profile)).status,200);assert.equal((await api('register',profile)).status,409);
   assert.equal(fs.readFileSync(path.join(dir,'accounts.json'),'utf8'),customer,'Customer registry must remain unchanged');
-  assert.equal((await api('login',{mobile:profile.mobile,password:'incorrect'})).status,401);
+  assert.equal((await api('login',{mobile:profile.mobile,password:'incorrect',deviceId:profile.deviceId})).status,401);
+  assert.equal((await api('login',{...profile,deviceId:'different-device'})).status,403);
   const login=await api('login',profile),cookie=login.cookie;assert.equal(login.status,200);assert.ok(cookie);assert.equal(login.body.user.passwordHash,undefined);
   const otherProfile={...profile,mobile:'9876543211',fullName:'Other Editor'};await api('register',otherProfile);const other=await api('login',otherProfile);
   const job={title:'Cross-PC work',kind:'Photo Editing',client:'Private client',notes:'Private note',state:'Posted',start:'2026-12-24T10:00',due:'2026-12-25T10:00',editorId:login.body.user.scope};
