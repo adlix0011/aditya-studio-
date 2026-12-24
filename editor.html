@@ -68,6 +68,26 @@ header .avatar{background:#353457;color:#eceaff;border:1px solid #575680}
 @media(max-width:540px){header nav{height:72px}.studioLogo{width:clamp(76px,22vw,108px)}.studioTitle{flex-direction:row;align-items:center;gap:.18em;font-size:clamp(18px,5.1vw,25px);white-space:nowrap}.studioTitle span:last-child{font-size:1em;letter-spacing:-.045em;text-transform:none}header #theme{padding:7px;font-size:12px}}
 @media(max-width:360px){header #theme{width:32px;overflow:hidden;padding:6px;display:block;text-align:left;color:transparent;text-shadow:none}header #theme:first-letter{color:white}}
 @media(max-width:560px){.sheet{overflow:visible}.sheet .head{display:none}.sheet article{min-width:0;grid-template-columns:56px minmax(0,1fr) 30px;grid-template-rows:auto auto auto auto;white-space:normal;padding:12px 10px;gap:8px}.sheet article>.details{grid-column:2;grid-row:1;position:static;padding:0;min-width:0;background:none}.sheet article>.clip{grid-column:2;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet article>.fileLinks{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;gap:5px}.sheet article>time{font-size:12px;grid-row:4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet article>time:nth-of-type(1){grid-column:1/2}.sheet article>time:nth-of-type(2){grid-column:2/3}.sheet article>.timer{grid-column:1/-1;grid-row:5;font-size:16px;padding:8px}.sheet article>.status{grid-column:1/3;grid-row:6}.sheet article>.edit{grid-column:3;grid-row:1;padding:5px}}
+/* Compact studio work cards: each post gets its own RGB theme and editor identity. */
+.sheet #list article{--work-a:#ff4f9a;--work-b:#7c3aed;--work-c:#21d4fd;--timer-a:#be123c;--timer-b:#ff5a36;--editor-color:#f9a8d4;--status-bg:#211a4c;--status-color:#f5d0fe;position:relative;isolation:isolate;overflow:hidden;background:transparent!important;border:2px solid transparent;border-top-width:12px;border-radius:24px 8px;box-shadow:0 12px 28px rgba(8,10,30,.24),0 0 18px color-mix(in srgb,var(--work-a) 26%,transparent)}
+.sheet #list article::before{content:"";position:absolute;z-index:-2;inset:-75%;background:conic-gradient(from 15deg,var(--work-a),var(--work-b),var(--work-c),#facc15,var(--work-a));animation:workRgbRun 5.5s linear infinite}
+.sheet #list article::after{content:"";position:absolute;z-index:-1;inset:12px 2px 2px;border-radius:18px 4px 20px 20px;background:var(--card,#fff)}
+.sheet #list article>*{position:relative;z-index:1}
+.sheet #list article[data-theme="1"]{--work-a:#22d3ee;--work-b:#2563eb;--work-c:#4ade80;--timer-a:#075985;--timer-b:#0891b2;--editor-color:#93c5fd;--status-bg:#102d4b;--status-color:#bae6fd}
+.sheet #list article[data-theme="2"]{--work-a:#facc15;--work-b:#fb923c;--work-c:#4ade80;--timer-a:#854d0e;--timer-b:#facc15;--editor-color:#f59e0b;--status-bg:#3b2a05;--status-color:#fef08a}
+.sheet #list article[data-theme="3"]{--work-a:#a855f7;--work-b:#ec4899;--work-c:#22d3ee;--timer-a:#7e22ce;--timer-b:#db2777;--editor-color:#e9d5ff;--status-bg:#35114b;--status-color:#f5d0fe}
+.sheet #list article[data-theme="4"]{--work-a:#fb7185;--work-b:#f97316;--work-c:#facc15;--timer-a:#be123c;--timer-b:#f97316;--editor-color:#fdba74;--status-bg:#4a1d24;--status-color:#fed7aa}
+.sheet #list .details strong{display:block;background:linear-gradient(110deg,var(--work-a),var(--work-b),var(--work-c),var(--work-a));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:workTextShift 5s ease-in-out infinite}
+.sheet #list .details small{color:var(--mute,#5c6280);font-size:13px;margin-top:5px}
+.sheet #list .editorCell{display:flex;align-items:center;gap:8px;min-width:0;color:var(--editor-color);font-weight:750}
+.sheet #list .editorAvatar{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,var(--work-a),var(--work-b));color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 0 2px color-mix(in srgb,var(--work-c) 55%,transparent),0 0 14px color-mix(in srgb,var(--work-a) 45%,transparent)}
+.sheet #list .editorAvatar img{width:100%;height:100%;object-fit:cover}
+.sheet #list .editorName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--editor-color)}
+.sheet #list .fileLinks{gap:8px}.sheet #list .quick,.sheet #list .missing{border-radius:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--work-a) 28%,var(--card,#fff)),color-mix(in srgb,var(--work-b) 22%,var(--card,#fff)));color:var(--work-b);font-weight:800}
+.sheet #list .timer{background:linear-gradient(110deg,var(--timer-a),var(--timer-b));color:#fff;border-radius:14px;font-weight:850;box-shadow:0 8px 18px color-mix(in srgb,var(--timer-a) 28%,transparent)}
+.sheet #list .status select{background:var(--status-bg);color:var(--status-color);font-weight:800;border:1px solid color-mix(in srgb,var(--work-a) 35%,transparent)}
+@keyframes workRgbRun{to{transform:rotate(360deg)}}
+@keyframes workTextShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 body.locked main,body.locked #memberBar,body.locked header .date,body.locked #message{display:none!important}
 body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 46%),radial-gradient(ellipse at 92% 70%,#048fc110,transparent 48%),var(--page,#f5f6fb)}
 :root[data-theme=dark] body.locked{background:radial-gradient(ellipse at 50% 25%,#272350,#101124 70%)}
@@ -333,11 +353,12 @@ function linkFor(path,label){
  const url=pathURL(path||'')
  return url?'<a class="quick" href="'+esc(url)+'" target="_blank" rel="noopener" title="Open File · '+esc(path)+'">'+label+'</a>':'<span class="missing">'+label+'</span>'
 }
-function row(r){
+function row(r,themeIndex=0){
  const own=r.editorId?r.editorId===scope:(!r.ownerScope||r.ownerScope===scope)
  const img=photoOK(r.photo)?'<button class="zoomBtn" aria-label="View photo"><img loading="lazy" src="'+r.photo+'" alt=""></button>':'<button class="noPhoto" aria-label="Add photo">'+icon('plus')+'</button>'
- const info=[r.title,r.client,r.kind].filter(Boolean).join(' · ')
- return '<article class="c'+level(r)+'" data-id="'+r.id+'">'+img+'<button class="details" title="'+esc(info)+'"><strong>'+esc(r.title)+'</strong> · '+esc(r.client||r.kind)+'</button><span class="clip" title="'+esc(r.editor||'')+'">'+esc(r.editor||'—')+'</span><div class="fileLinks">'+linkFor(r.rawPath,'Raw')+linkFor(r.editPath,'Edited')+'</div>'+['start','due'].map(k=>'<time title="'+esc(r[k].replace('T',' '))+' IST">'+fmt(time(r[k]),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+'</time>').join('')+'<div class="timer"><span>'+countdown(r)+'</span></div><div class="status"><select aria-label="Update status" '+(!own||busy?'disabled':'')+'>'+options(states,r.state)+'</select></div><button aria-label="Edit work" class="edit" '+(!own?'disabled':'')+'>'+icon('edit')+'</button></article>'
+ const info=[r.title,r.client,r.kind].filter(Boolean).join(' · '),assigned=editors.find(u=>editorId(u)===r.editorId),editorName=r.editor||assigned?.fullName||'—',editorPhoto=assigned?.photo&&photoOK(assigned.photo)?'<img src="'+assigned.photo+'" alt="">':'<span>'+esc(editorName.split(/\s+/).map(x=>x[0]).slice(0,2).join(''))+'</span>'
+ const editorCell='<div class="clip editorCell" title="'+esc(editorName)+'"><span class="editorAvatar">'+editorPhoto+'</span><span class="editorName">'+esc(editorName)+'</span></div>'
+ return '<article class="c'+level(r)+'" data-id="'+r.id+'" data-theme="'+(themeIndex%5)+'">'+img+'<button class="details" title="'+esc(info)+'"><strong>'+esc(r.title)+'</strong><small>'+esc(r.client||r.kind||'')+'</small></button>'+editorCell+'<div class="fileLinks">'+linkFor(r.rawPath,'Raw')+linkFor(r.editPath,'Edited')+'</div>'+['start','due'].map(k=>'<time title="'+esc(r[k].replace('T',' '))+' IST">'+fmt(time(r[k]),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+'</time>').join('')+'<div class="timer"><span>'+countdown(r)+'</span></div><div class="status"><select aria-label="Update status" '+(!own||busy?'disabled':'')+'>'+options(states,r.state)+'</select></div><button aria-label="Edit work" class="edit" '+(!own?'disabled':'')+'>'+icon('edit')+'</button></article>'
 }
 const driveUI=id=>document.getElementById(id)
 const statusLine=driveUI('driveStatus'),connect=driveUI('connect'),resume=driveUI('resume')
@@ -536,7 +557,7 @@ function render(){
  let view=rows.filter(r=>(!filter||level(r)===filter)&&(!$('#type').selectedIndex||jobType(r.kind)===$('#type').value)&&[r.title,r.client,r.kind,r.notes,r.editor,r.rawPath,r.editPath].join(' ').toLowerCase().includes(q))
  if(sort!==2)view.sort((a,b)=>(level(a)===4)-(level(b)===4)|| (sort?time(a.start)-time(b.start):time(a.due)-time(b.due)))
  $('#count').textContent=view.length
- $('#list').innerHTML=view.map(row).join('')
+ $('#list').innerHTML=view.map((r,i)=>row(r,i)).join('')
  $('#empty').hidden=!!view.length
  $('#empty h3').textContent=failed?'Could not load work':loading?'Loading work…':rows.length?'No matching work':'No work added yet'
  $('#empty p').textContent=failed?(loadError||'Check your connection and editor login, then retry.'):loading?'':rows.length?'Try a different search or filter.':'Add your first studio task to start tracking deadlines.'
