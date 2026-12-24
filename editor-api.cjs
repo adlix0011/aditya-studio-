@@ -48,8 +48,16 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'editor-admin.html')));return true;
         }
         if(req.method==='GET'&&url.pathname==='/admin/editor-accounts/data'){
-          const accounts=await serial(async()=>Promise.all((await list('accounts')).map(async x=>{const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);return {mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal};})));
-          send(200,{ok:true,accounts});return true;
+          const result=await serial(async()=>{
+            const rows=await list('accounts'),accounts=[],posts=[];
+            for(const x of rows){
+              const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);
+              accounts.push({mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal});
+              for(const job of jobs)posts.push({id:job.id,ownerScope:x.scope,ownerMobile:x.mobile,ownerName:x.fullName,title:job.title||'',client:job.client||'',kind:job.kind||'',state:job.state||'',editor:job.editor||'',start:job.start||'',due:job.due||'',updatedAt:job.updatedAt||''});
+            }
+            return {accounts,posts};
+          });
+          send(200,{ok:true,...result});return true;
         }
         if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/verify'){
           if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
@@ -70,6 +78,21 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           const body=await readBody(req,10000),phone=mobile(body.mobile);
           await serial(async()=>{const user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await remove('accounts',phone);await remove('work',user.scope);await remove('backups',user.scope);});
           send(200,{ok:true,action:url.pathname.endsWith('/reject')?'rejected':'deleted'});return true;
+        }
+        if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/work-delete'){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+          const body=await readBody(req,10000),id=text(body.id,120);
+          if(!id)fail('Work post id required.');
+          await serial(async()=>{
+            for(const account of await list('accounts')){
+              const items=(await get('work',account.scope))?.items||[],index=items.findIndex(item=>item.id===id);
+              if(index<0)continue;
+              items.splice(index,1);await put('work',account.scope,{items});return;
+            }
+            fail('Work post not found.',404);
+          });
+          send(200,{ok:true,deleted:true});return true;
         }
         fail('Admin endpoint not found.',404);
       }
