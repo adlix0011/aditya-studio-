@@ -88,6 +88,10 @@ header .avatar{background:#353457;color:#eceaff;border:1px solid #575680}
 .sheet #list .status select{background:var(--status-bg);color:var(--status-color);font-weight:800;border:1px solid color-mix(in srgb,var(--work-a) 35%,transparent)}
 @keyframes workRgbRun{to{transform:rotate(360deg)}}
 @keyframes workTextShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+/* Live premium ranking below the work board. */
+.rankShowcase{margin:18px 0 26px;padding:22px;border:1px solid color-mix(in srgb,#8b5cf6 42%,var(--line));border-radius:24px;background:radial-gradient(circle at 10% 0%,#8b5cf626,transparent 42%),linear-gradient(135deg,color-mix(in srgb,var(--card) 92%,#342068),var(--card));box-shadow:0 14px 32px #16102f18}
+.rankHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}.rankEyebrow{color:#a78bfa;font-size:11px;font-weight:900;letter-spacing:.16em}.rankHeader h2{margin:3px 0 2px;font-size:23px}.rankHeader p{color:var(--mute);font-size:13px}.rankLive{color:#22c55e;font-size:12px;font-weight:800;white-space:nowrap}.rankPodium{display:grid;grid-template-columns:1.15fr 1fr 1fr;align-items:end;gap:12px}.rankCard{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;min-width:0;padding:14px;border:1px solid var(--rank-border);border-radius:18px;background:linear-gradient(145deg,var(--rank-bg),color-mix(in srgb,var(--card) 76%,transparent));box-shadow:0 0 20px var(--rank-glow)}.rankCard::before{content:"";position:absolute;inset:-80%;background:conic-gradient(from 20deg,var(--rank-a),transparent 24%,var(--rank-b),transparent 52%,var(--rank-a));animation:rankRgb 6s linear infinite;opacity:.35;z-index:0}.rankCard>*{position:relative;z-index:1}.rankCard.rank1{--rank-a:#f8d24b;--rank-b:#ff8a00;--rank-border:#f7c948;--rank-bg:#3b2508;--rank-glow:#f59e0b50;min-height:112px;transform:translateY(-10px)}.rankCard.rank2{--rank-a:#dbeafe;--rank-b:#94a3b8;--rank-border:#b8c7dc;--rank-bg:#172436;--rank-glow:#cbd5e133}.rankCard.rank3{--rank-a:#fdba74;--rank-b:#c2410c;--rank-border:#fb923c;--rank-bg:#351b10;--rank-glow:#fb923c30}.rankTrophy{font-size:28px;filter:drop-shadow(0 3px 3px #0008);flex:none}.rank1 .rankTrophy{font-size:42px}.rankAvatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;overflow:hidden;background:linear-gradient(135deg,var(--rank-a),var(--rank-b));color:#fff;font-weight:900}.rank1 .rankAvatar{width:54px;height:54px}.rankAvatar img{width:100%;height:100%;object-fit:cover}.rankIdentity{min-width:0}.rankName{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--rank-a);font-weight:900;font-size:16px}.rank1 .rankName{font-size:19px}.rankLabel{display:block;color:var(--mute);font-size:11px;margin-top:3px}.rankPoints{margin-left:auto;color:var(--rank-a);font-size:15px;font-weight:900;white-space:nowrap}.rankRest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.rankRest .rankCard{padding:10px 12px;border-radius:13px;--rank-a:#a78bfa;--rank-b:#22d3ee;--rank-border:#6d5bd0;--rank-bg:color-mix(in srgb,var(--card) 88%,#24164e);--rank-glow:transparent}.rankRest .rankTrophy{font-size:18px}.rankRest .rankAvatar{width:32px;height:32px}.rankRest .rankName{font-size:13px}.rankRest .rankPoints{font-size:12px}.rankUp{animation:rankCelebrate 1.6s ease both}.pointsCelebration{position:fixed;z-index:30;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(420px,calc(100% - 28px));padding:16px 20px;border:1px solid #f7d35b;border-radius:18px;color:#fff8d6;text-align:center;background:linear-gradient(135deg,#24104d,#7c2d8f,#d97706);box-shadow:0 12px 40px #4c1d9555;animation:pointsPop .45s ease both}.pointsCelebration strong{color:#ffe36e;font-size:18px}.pointsCelebration:not([hidden]){display:block}@keyframes rankRgb{to{transform:rotate(360deg)}}@keyframes rankCelebrate{0%{transform:scale(.98);box-shadow:0 0 0 transparent}35%{transform:scale(1.03);box-shadow:0 0 28px var(--rank-glow)}100%{transform:scale(1)}}@keyframes pointsPop{from{opacity:0;transform:translate(-50%,18px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:680px){.rankShowcase{padding:15px;border-radius:18px}.rankHeader{display:block}.rankLive{display:inline-block;margin-top:8px}.rankPodium{grid-template-columns:1fr;gap:9px}.rankCard.rank1{transform:none;order:-1}.rankRest{grid-template-columns:1fr}.rankCard{min-height:0}.rankPoints{font-size:13px}}
 body.locked main,body.locked #memberBar,body.locked header .date,body.locked #message{display:none!important}
 body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 46%),radial-gradient(ellipse at 92% 70%,#048fc110,transparent 48%),var(--page,#f5f6fb)}
 :root[data-theme=dark] body.locked{background:radial-gradient(ellipse at 50% 25%,#272350,#101124 70%)}
@@ -222,7 +226,7 @@ body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 
 </div><main>
 <div id="cards"></div><div class="panel"><div class="toolbar"><div class="flex workHead"><h2>Work List</h2><span id="count">0</span><button id="add" data-i="plus">Add Work</button></div><div class="tools"><label data-i="search"><input id="search" type="search" aria-label="Search work" placeholder="Search work or client"></label><select id="type" aria-label="Work type"></select><label data-i="sort"><select id="sort" aria-label="Sort by"><option>Due date</option><option>Start date</option><option>Newest</option></select></label></div></div>
 <div class="sheet"><div class="head"><span>Photo</span><span>Work / Client</span><span>Editor</span><span>Open File</span><span>Start · IST</span><span>Due · IST</span><span>Time remaining</span><span>Status</span><span></span></div>
-<div id="list"></div></div><div id="empty"><svg viewBox="0 0 120 86" width="110" aria-hidden="true"><ellipse cx="60" cy="46" rx="54" ry="37" fill="#f2efff"/><g transform="rotate(9 60 45)"><rect x="35" y="10" width="50" height="68" rx="7" fill="#af9dfa"/><rect x="39" y="14" width="42" height="59" rx="4" fill="white"/><rect x="49" y="6" width="22" height="13" rx="4" fill="#7558df"/><path stroke="#cec4ff" stroke-width="4" d="M46 31h27M46 43h27M46 55h17"/></g><circle cx="83" cy="64" r="15" fill="#7053dd"/><path d="m76 64 5 5 9-10" stroke="white" stroke-width="3" fill="none"/></svg><h3></h3><p></p><button id="action"></button></div></div><div class="flex" style="flex-wrap:wrap;margin:-25px 0 30px"><div style="flex:1 1 100%"><h3>Google Drive backup</h3><small>Choose a private folder in Google Drive for desktop. Each change saves a separate copy of the full list.</small><small id="driveStatus" role="status">Server saved · Optional Drive backup</small></div><button id="connect" disabled style="background:#6244d4;color:white">Choose Drive folder</button><button id="resume" hidden>Reconnect</button><button id="backup">Download backup</button><button id="importLocalWork" type="button">Import old browser work</button><span id="importLocalStatus" role="status"></span><button id="restore">Restore</button><input type="file" id="file" hidden accept=".json"></div></main>
+<div id="list"></div></div><section id="rankShowcase" class="rankShowcase" aria-labelledby="rankTitle"><div class="rankHeader"><div><span class="rankEyebrow">LIVE STUDIO RANKING</span><h2 id="rankTitle">Top editors</h2><p>Points badhte hi ranking yahan update hoti rahegi.</p></div><span id="rankLive" class="rankLive">● Live points</span></div><div id="rankPodium" class="rankPodium"></div><div id="rankRest" class="rankRest"></div></section><div id="pointsCelebration" class="pointsCelebration" role="status" aria-live="polite" hidden></div><div id="empty"><svg viewBox="0 0 120 86" width="110" aria-hidden="true"><ellipse cx="60" cy="46" rx="54" ry="37" fill="#f2efff"/><g transform="rotate(9 60 45)"><rect x="35" y="10" width="50" height="68" rx="7" fill="#af9dfa"/><rect x="39" y="14" width="42" height="59" rx="4" fill="white"/><rect x="49" y="6" width="22" height="13" rx="4" fill="#7558df"/><path stroke="#cec4ff" stroke-width="4" d="M46 31h27M46 43h27M46 55h17"/></g><circle cx="83" cy="64" r="15" fill="#7053dd"/><path d="m76 64 5 5 9-10" stroke="white" stroke-width="3" fill="none"/></svg><h3></h3><p></p><button id="action"></button></div></div><div class="flex" style="flex-wrap:wrap;margin:-25px 0 30px"><div style="flex:1 1 100%"><h3>Google Drive backup</h3><small>Choose a private folder in Google Drive for desktop. Each change saves a separate copy of the full list.</small><small id="driveStatus" role="status">Server saved · Optional Drive backup</small></div><button id="connect" disabled style="background:#6244d4;color:white">Choose Drive folder</button><button id="resume" hidden>Reconnect</button><button id="backup">Download backup</button><button id="importLocalWork" type="button">Import old browser work</button><span id="importLocalStatus" role="status"></span><button id="restore">Restore</button><input type="file" id="file" hidden accept=".json"></div></main>
 <dialog aria-labelledby="dialogtitle"><form><div class="wide flex ends"><h2 id="dialogtitle"></h2><button type="button" class="cancel" aria-label="Close" data-i="close"></button></div>
 <div class="upload wide"><img id="thumb" alt="Work preview" hidden><label><span id="imageHint">Add photo</span><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" hidden id="removePhoto">Remove</button><small>JPG, PNG or WebP · Preview up to 600 px</small></div><label class="wide">Work title *<input name="title" required maxlength="140" placeholder="e.g. Wedding film edit" autofocus></label>
 <label>Work type<select name="kind" required></select><small id="kindHint"></small></label><label>Client name<input name="client" maxlength="120" placeholder="Optional"></label>
@@ -359,6 +363,32 @@ function row(r,themeIndex=0){
  const info=[r.title,r.client,r.kind].filter(Boolean).join(' · '),assigned=editors.find(u=>editorId(u)===r.editorId),editorName=r.editor||assigned?.fullName||'—',editorPhoto=assigned?.photo&&photoOK(assigned.photo)?'<img src="'+assigned.photo+'" alt="">':'<span>'+esc(editorName.split(/\s+/).map(x=>x[0]).slice(0,2).join(''))+'</span>'
  const editorCell='<div class="clip editorCell" title="'+esc(editorName)+'"><span class="editorAvatar">'+editorPhoto+'</span><span class="editorName">'+esc(editorName)+'</span></div>'
  return '<article class="c'+level(r)+'" data-id="'+r.id+'" data-theme="'+(themeIndex%5)+'">'+img+'<button class="details" title="'+esc(info)+'"><strong>'+esc(r.title)+'</strong><small>'+esc(r.client||r.kind||'')+'</small></button>'+editorCell+'<div class="fileLinks">'+linkFor(r.rawPath,'Raw')+linkFor(r.editPath,'Edited')+'</div>'+['start','due'].map(k=>'<time title="'+esc(r[k].replace('T',' '))+' IST">'+fmt(time(r[k]),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+'</time>').join('')+'<div class="timer"><span>'+countdown(r)+'</span></div><div class="status"><select aria-label="Update status" '+(!own||busy?'disabled':'')+'>'+options(states,r.state)+'</select></div><button aria-label="Edit work" class="edit" '+(!own?'disabled':'')+'>'+icon('edit')+'</button></article>'
+}
+let rankPoints=new Map(),rankReady=false,rankToast;
+function initials(name){return String(name||'Editor').trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()||'E'}
+function celebratePoints(score,gain){
+ const popup=document.querySelector('#pointsCelebration');if(!popup)return
+ popup.hidden=false;popup.innerHTML='<strong>✨ Premium points celebration!</strong><br>'+esc(score.name)+' earned <b>+'+gain+' points</b> and is now Rank #'+score.rank+'.'
+ clearTimeout(rankToast);rankToast=setTimeout(()=>{popup.hidden=true},5200)
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification('Premium points added ✨',{body:score.name+' earned +'+gain+' points. Current rank: #'+score.rank})}catch{}
+}
+function enablePointNotifications(){try{if('Notification' in window&&Notification.permission==='default')void Notification.requestPermission()}catch{}}
+function rankCard(score,team,position,compact=false){
+ const member=team.find(user=>editorId(user)===score.id),card=document.createElement('article');card.className='rankCard '+(compact?'':'rank'+(position+1));
+ const previous=rankPoints.get(score.id),gain=rankReady&&previous!==undefined?score.points-previous:0;if(gain>0)card.classList.add('rankUp')
+ const trophy=document.createElement('span');trophy.className='rankTrophy';trophy.textContent=compact?'#'+score.rank:['🏆','🥈','🥉'][position]||'✦'
+ const avatar=document.createElement('span');avatar.className='rankAvatar';if(member?.photo&&photoOK(member.photo)){const image=document.createElement('img');image.src=member.photo;image.alt='';avatar.append(image)}else avatar.textContent=initials(score.name)
+ const identity=document.createElement('span');identity.className='rankIdentity';const name=document.createElement('strong');name.className='rankName';name.textContent=score.name;const label=document.createElement('small');label.className='rankLabel';label.textContent='Rank #'+score.rank+(score.id===myId?' · You':'');identity.append(name,label)
+ const points=document.createElement('b');points.className='rankPoints';points.textContent=score.points+' pts';card.append(trophy,avatar,identity,points);return {card,gain}
+}
+function updateRankShowcase(board,team){
+ const podium=document.querySelector('#rankPodium'),rest=document.querySelector('#rankRest');if(!podium||!rest)return
+ podium.replaceChildren();rest.replaceChildren();let ownGain=0,ownScore
+ board.slice(0,3).forEach((score,index)=>{const out=rankCard(score,team,index);podium.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
+ board.slice(3).forEach(score=>{const out=rankCard(score,team,3,true);rest.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
+ if(rankReady&&ownScore&&ownGain>0)celebratePoints(ownScore,ownGain)
+ rankPoints=new Map(board.map(score=>[score.id,score.points]));rankReady=true
+ const live=document.querySelector('#rankLive');if(live)live.textContent='● Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
 }
 const driveUI=id=>document.getElementById(id)
 const statusLine=driveUI('driveStatus'),connect=driveUI('connect'),resume=driveUI('resume')
@@ -581,7 +611,7 @@ async function refresh(){
  if(busy)return
  const n=++epoch
  try{const team=await listEditors(),sets=await Promise.all(team.map(u=>allJobs(u.scope))),data=sets.flat();if(n!==epoch)return
- rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));failed=false;loadError=''
+ rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));if(typeof updateRankShowcase==='function')updateRankShowcase(totals(team,sets),team);failed=false;loadError=''
  }catch(error){if(n!==epoch)return;failed=true;loadError=error.message||'Unable to load work. Please retry.';console.error('Work list could not load:',error)}
  loading=false;render()
 }
@@ -786,7 +816,8 @@ async function showScores(){
  if(version!==boardVersion)return
  attendanceUser=team.find(u=>editorId(u)===myId)
  drawMonth()
- const board=totals(team,lists),mine=board.find(s=>s.id===myId)
+ const board=totals(team,lists),mine=board.find(s=>s.id===myId);updateRankShowcase(board,team)
+ if(!mine)return
  el('myRank').textContent='#'+mine.rank
  el('myPoints').textContent=mine.points
  el('pointSplit').textContent='All time · Attendance '+mine.attendance+' + Work '+mine.work+' pts'
@@ -878,7 +909,7 @@ async function submit(e){
  notice(login,'Signing in…',true)
  const account=(await editorRequest('login',{mobile,password,deviceId})).user
  login.reset()
- myMobile=mobile;myId=editorId(account);studio(account.scope,await teamList(),teamList);displayMember(account)
+ myMobile=mobile;myId=editorId(account);enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true
  document.body.classList.remove('locked');window.scrollTo(0,0);refreshPresence()
  }
@@ -887,7 +918,7 @@ async function submit(e){
 }
 login.onsubmit=reg.onsubmit=submit
 el('logout').onclick=async()=>{try{await editorRequest('logout',{});location.reload()}catch(error){result.textContent=error.message}}
-editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
+editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })()</script><script>(()=>{const r=document.documentElement,b=document.getElementById('theme')
 const set=t=>{r.dataset.theme=t;b.textContent=t==='dark'?'☀️ Day':'🌙 Dark'}
