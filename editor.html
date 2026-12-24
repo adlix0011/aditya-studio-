@@ -555,8 +555,8 @@ function notify(t){$('#message').textContent=t;clearTimeout(toast);toast=setTime
 async function refresh(){
  if(busy)return
  const n=++epoch
- try{const data=(await editorRequest('work')).items;if(n!==epoch)return
- rows=data;failed=false
+ try{const team=await teamList(),sets=await Promise.all(team.map(u=>allJobs(u.scope))),data=sets.flat();if(n!==epoch)return
+ rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));failed=false
  }catch{if(n!==epoch)return;failed=true}
  loading=false;render()
 }
