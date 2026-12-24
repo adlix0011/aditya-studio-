@@ -701,7 +701,7 @@ async function refreshPresence(){
   const data=await presenceRequest();await syncPresence(data.days||[])
   if(data.present){gate.hidden=true;await showScores();return}
   gate.hidden=false;title.textContent='You are inside Aditya Studio';text.textContent='Studio Wi-Fi verified. Tap below to mark today’s attendance.';button.disabled=false
- }catch{gate.hidden=true;button.disabled=true}
+ }catch(error){gate.hidden=false;gate.classList.add('offline');title.textContent='Attendance unavailable';text.textContent=error.message||'Try again shortly.';button.disabled=true}
 }
 el('presentNow').onclick=async()=>{
  const button=el('presentNow');button.disabled=true;el('presenceText').textContent='Marking attendance...';

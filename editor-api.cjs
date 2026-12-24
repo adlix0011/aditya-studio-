@@ -90,7 +90,15 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
           if(body.onlyIfEmpty&&previous.length)fail('Server work already exists; use Backup/Restore to merge deliberately.',409);
           await put('backups',user.scope,{items:previous,savedAt:new Date().toISOString()});await put('work',user.scope,{items});return {ok:true};
         }
-        if(route==='attendance')fail('Studio Wi-Fi attendance server is not connected to this website yet.',503);
+        if(route==='attendance'){
+          const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+          const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
+          if(req.method==='POST'&&!days.includes(today)){
+            days.push(today);
+            await put('accounts',user.mobile,{...user,presentDays:days});
+          }
+          return {ok:true,present:days.includes(today),days};
+        }
         fail('Editor endpoint not found.',404);
       });
       send(200,result);
