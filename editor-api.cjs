@@ -57,6 +57,12 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           await serial(async()=>{const phone=mobile(body.mobile),user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await put('accounts',phone,{...user,verified:true,verifiedAt:new Date().toISOString()});});
           send(200,{ok:true});return true;
         }
+        if(req.method==='POST'&&['/admin/editor-accounts/reject','/admin/editor-accounts/delete'].includes(url.pathname)){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          const body=await readBody(req,10000),phone=mobile(body.mobile);
+          await serial(async()=>{const user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await remove('accounts',phone);await remove('work',user.scope);await remove('backups',user.scope);});
+          send(200,{ok:true,action:url.pathname.endsWith('/reject')?'rejected':'deleted'});return true;
+        }
         fail('Admin endpoint not found.',404);
       }
       if(req.method!=='GET'&&req.method!=='POST')fail('Method not allowed',405);
