@@ -69,6 +69,11 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
           const next=String(body.newPassword||'');if(next.length<8||next.length>128)fail('Use 8–128 characters.');if(!await matches(String(body.oldPassword||''),user))fail('wrong');if(next===body.oldPassword)fail('same');
           const salt=crypto.randomBytes(16).toString('hex');const updated={...user,salt,passwordHash:await passwordHash(next,salt),version:user.version+1};await put('accounts',user.mobile,updated);await startSession(req,res,updated);return {ok:true};
         }
+        if(route==='profile-photo'&&req.method==='POST'){
+          const updated={...user,photo:photo(body.photo)};
+          await put('accounts',user.mobile,updated);
+          return {ok:true,user:clean(updated)};
+        }
         if(route==='work'&&req.method==='GET'){
           const scope=url.searchParams.get('scope')||user.scope;const jobs=(await get('work',scope))?.items||[];
           return {ok:true,items:scope===user.scope?jobs:jobs.map(({id,state,kind,editorId,editor})=>({id,state,kind,editorId,editor}))};
