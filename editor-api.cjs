@@ -52,8 +52,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             const rows=await list('accounts'),accounts=[],posts=[];
             for(const x of rows){
               const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);
-              accounts.push({mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal});
-              for(const job of jobs)posts.push({id:job.id,ownerScope:x.scope,ownerMobile:x.mobile,ownerName:x.fullName,title:job.title||'',client:job.client||'',kind:job.kind||'',state:job.state||'',editor:job.editor||'',start:job.start||'',due:job.due||'',updatedAt:job.updatedAt||''});
+              accounts.push({scope:x.scope||'',mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal});
+              for(const job of jobs)posts.push({id:job.id,ownerScope:x.scope,ownerMobile:x.mobile,ownerName:x.fullName,title:job.title||'',client:job.client||'',kind:job.kind||'',state:job.state||'',editor:job.editor||'',editorId:job.editorId||'',start:job.start||'',due:job.due||'',notes:job.notes||'',rawPath:job.rawPath||'',editPath:job.editPath||'',photo:job.photo||'',rev:Number(job.rev)||1,updatedAt:job.updatedAt||''});
             }
             return {accounts,posts};
           });
@@ -93,6 +93,24 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             fail('Work post not found.',404);
           });
           send(200,{ok:true,deleted:true});return true;
+        }
+        if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/work-update'){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+          const body=await readBody(req,20e6),id=text(body.id,120);
+          if(!id)fail('Work post id required.');
+          const updated=await serial(async()=>{
+            const team=await list('accounts');
+            for(const account of team){
+              const record=await get('work',account.scope),items=record?.items||[],previous=items.find(item=>item.id===id);
+              if(!previous)continue;
+              const input={...previous,...body,id,photo:Object.prototype.hasOwnProperty.call(body,'photo')?body.photo:previous.photo};
+              const item=work(input,previous,team);
+              items[items.indexOf(previous)]=item;await put('work',account.scope,{items});return item;
+            }
+            fail('Work post not found.',404);
+          });
+          send(200,{ok:true,item:updated});return true;
         }
         fail('Admin endpoint not found.',404);
       }
