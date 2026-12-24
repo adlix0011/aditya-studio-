@@ -18,7 +18,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   const clean=user=>{const {passwordHash,salt,version,_id,...safe}=user;return safe;};
   const text=(v,max)=>String(v||'').trim().slice(0,max);
   const mobile=v=>text(v,30).replace(/[\s()-]/g,'').replace(/^(?:\+91|91|0)(?=\d{10}$)/,'');
-  const workPoints=new Map([['Wedding Video Editing',50],['Wedding Album Design',50],['Photo Frame Design',10],['Passport Photo',8],['Reel Video Editing',10],['Highlight Video Editing',10],['Photo Design',10]]);
+  const workPoints=new Map([['Wedding Video Editing',50],['Wedding Album Design',30],['Photo Frame Design',10],['Passport Photo',8],['Reel Video Editing',10],['Highlight Video Editing',10],['Photo Design',10]]);
   const tokenHash=v=>crypto.createHash('sha256').update(v).digest('hex');
   async function passwordHash(pass,salt){return (await scrypt(pass,salt,64)).toString('hex');}
   async function matches(pass,user){if(!user)return false;const actual=Buffer.from(await passwordHash(pass,user.salt),'hex'),expected=Buffer.from(user.passwordHash,'hex');return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}
