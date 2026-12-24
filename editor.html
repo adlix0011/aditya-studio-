@@ -673,7 +673,11 @@ setInterval(()=>{if(!document.hidden&&!dlg.open&&!document.activeElement.closest
 }
 (()=>{
 const el=id=>document.getElementById(id),login=el('loginForm'),reg=el('registerForm'),picker=el('portraitFile')
-const deviceKey='aditya-editor-device-id';let deviceId='';try{deviceId=localStorage.getItem(deviceKey)||crypto.randomUUID();localStorage.setItem(deviceKey,deviceId)}catch{deviceId='browser-'+Math.random().toString(36).slice(2)}
+const deviceKey='aditya-editor-device-id';const deviceCookie='aditya_editor_device';
+function savedDeviceCookie(){try{return decodeURIComponent(document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(deviceCookie+'='))?.slice(deviceCookie.length+1)||'')}catch{return ''}}
+function newDeviceId(){try{if(typeof crypto.randomUUID==='function')return crypto.randomUUID()}catch{}return 'browser-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
+function persistDevice(value){try{localStorage.setItem(deviceKey,value)}catch{}try{document.cookie=deviceCookie+'='+encodeURIComponent(value)+'; Max-Age=31536000; Path=/; SameSite=Lax'}catch{}return value}
+let deviceId='';try{deviceId=localStorage.getItem(deviceKey)||savedDeviceCookie()||newDeviceId()}catch{deviceId=savedDeviceCookie()||newDeviceId()}persistDevice(deviceId)
 const skills=['Video Editing','Photo Editing','Color Grading','Photo Retouching','Wedding Films','Reels Editing','Album Design','Graphic Design','Motion Graphics','VFX','Sound Editing','Photography','Videography','Drone Operating','Printing','Other']
 el('skillChoices').innerHTML=skills.map(s=>'<label><input type="checkbox" name="skills" value="'+s+'"><span>'+s+'</span></label>').join('')
 const other=reg.elements.otherSkill
@@ -907,7 +911,12 @@ async function submit(e){
  run(f,false);reg.hidden=true;login.hidden=true;el('verificationView').hidden=false;el('entry').classList.remove('register')
  }else{
  notice(login,'Signing in…',true)
- const account=(await editorRequest('login',{mobile,password,deviceId})).user
+ let loginResult
+ try{loginResult=await editorRequest('login',{mobile,password,deviceId})}catch(error){
+  const fallback=savedDeviceCookie()
+  if(fallback&&fallback!==deviceId&&/already linked to another device/i.test(error.message||'')){deviceId=persistDevice(fallback);loginResult=await editorRequest('login',{mobile,password,deviceId})}else throw error
+ }
+ const account=loginResult.user
  login.reset()
  myMobile=mobile;myId=editorId(account);enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true
