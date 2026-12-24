@@ -122,10 +122,23 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           return {ok:true,items:jobs};
         }
         if(route==='work'&&req.method==='POST'){
-          const items=(await get('work',user.scope))?.items||[];const previous=body.id?items.find(x=>x.id===body.id):null;
+          // The shared board lets any logged-in editor update a visible post.
+          // Locate an existing post in its owner's scope before applying the
+          // revision check; otherwise editing another editor's post looked like
+          // a stale/missing record and returned the misleading conflict error.
+          let targetScope=user.scope,items=(await get('work',targetScope))?.items||[];
+          let previous=body.id?items.find(x=>x.id===body.id):null;
+          if(body.id&&!previous){
+            for(const member of await list('accounts')){
+              if(!member.scope||member.scope===targetScope)continue;
+              const memberItems=(await get('work',member.scope))?.items||[];
+              const match=memberItems.find(x=>x.id===body.id);
+              if(match){targetScope=member.scope;items=memberItems;previous=match;break;}
+            }
+          }
           if(body.id&&(!previous||previous.rev!==body.rev))fail('This work changed. Refresh and reopen it.',409);
           const item=work(body,previous,await list('accounts'));if(previous)items[items.indexOf(previous)]=item;else items.unshift(item);
-          await put('work',user.scope,{items});return {ok:true,item};
+          await put('work',targetScope,{items});return {ok:true,item};
         }
         if(route==='restore'&&req.method==='POST'){
           if(!Array.isArray(body.items)||body.items.length>2000)fail('Invalid backup.');const team=await list('accounts');

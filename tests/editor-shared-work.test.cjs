@@ -32,3 +32,21 @@ test('Refresh displays server errors and Retry recovers',async()=>{
  fail=false;await vm.runInContext('refresh()',context);
  assert.equal(vm.runInContext('failed',context),false);assert.equal(vm.runInContext('loadError',context),'');
 });
+
+test('An editor can update another editor\'s shared work item in its owner scope',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shared-work-update-'));
+ const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
+ const data={accounts:{a:{mobile:'a',scope:':a',version:1,verified:true},b:{mobile:'b',scope:':b',version:1,verified:true}},sessions:{},work:{':a':{items:[]},':b':{items:[{id:'two',rev:1,title:'Second editor work',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',kind:'Photo Design',client:'Client',notes:'',rawPath:'',editPath:'',photo:'',editorId:':b',editor:'B'}]}}};
+ data.sessions[hash('a')]={mobile:'a',version:1,expires:Date.now()+60000};
+ fs.writeFileSync(path.join(dir,'editor-data.json'),JSON.stringify(data));
+ const api=create({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,readBody:async req=>req.body});
+ try{
+  let status,payload;
+  await api({url:'/api/editor/work',method:'POST',headers:{cookie:'aditya_editor_session=a','content-type':'application/json'},socket:{},body:{id:'two',rev:1,title:'Updated by A',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',kind:'Photo Design',client:'Client',notes:'',rawPath:'',editPath:'',photo:'',editorId:':b'}},{writeHead:s=>status=s,end:s=>payload=JSON.parse(s)});
+  assert.equal(status,200);
+  assert.equal(payload.item.title,'Updated by A');
+  const saved=JSON.parse(fs.readFileSync(path.join(dir,'editor-data.json')));
+  assert.equal(saved.work[':b'].items[0].title,'Updated by A');
+  assert.equal(saved.work[':a'].items.length,0);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
