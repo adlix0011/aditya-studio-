@@ -28,6 +28,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
   const attempts=new Map();
   function limit(req){const key=req.socket.remoteAddress;const now=Date.now();let row=attempts.get(key);if(!row||row.until<now)row={n:0,until:now+600000};row.n++;attempts.set(key,row);if(attempts.size>5000)for(const [k,v]of attempts)if(v.until<now)attempts.delete(k);if(row.n>50)fail('Too many attempts. Try again in 10 minutes.',429);}
   function photo(value){if(!value)return '';if(typeof value!=='string'||value.length>2000000||!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value))fail('Use a smaller JPG/PNG photo.');return value;}
+  function requestIp(req){return String(req.headers['cf-connecting-ip']||req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim().replace(/^::ffff:/,'');}
+  function studioWifi(req){const allowed=String(process.env.STUDIO_WIFI_IPS||'').split(',').map(x=>x.trim()).filter(Boolean);return allowed.length>0&&allowed.includes(requestIp(req));}
   function work(input,old,team){
     const title=text(input.title,300),start=text(input.start,40),due=text(input.due,40),state=text(input.state,30);
     if(!title||!Number.isFinite(Date.parse(start))||!Number.isFinite(Date.parse(due))||Date.parse(start)>Date.parse(due)||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
@@ -91,6 +93,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
           await put('backups',user.scope,{items:previous,savedAt:new Date().toISOString()});await put('work',user.scope,{items});return {ok:true};
         }
         if(route==='attendance'){
+          if(!studioWifi(req))fail('Attendance is available only on the studio Wi‑Fi.',403);
           const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
           const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
           if(req.method==='POST'&&!days.includes(today)){
