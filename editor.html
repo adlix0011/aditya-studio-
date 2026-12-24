@@ -617,6 +617,7 @@ setInterval(()=>{if(!document.hidden&&!dlg.open&&!document.activeElement.closest
 }
 (()=>{
 const el=id=>document.getElementById(id),login=el('loginForm'),reg=el('registerForm'),picker=el('portraitFile')
+const deviceKey='aditya-editor-device-id';let deviceId='';try{deviceId=localStorage.getItem(deviceKey)||crypto.randomUUID();localStorage.setItem(deviceKey,deviceId)}catch{deviceId='browser-'+Math.random().toString(36).slice(2)}
 const skills=['Video Editing','Photo Editing','Color Grading','Photo Retouching','Wedding Films','Reels Editing','Album Design','Graphic Design','Motion Graphics','VFX','Sound Editing','Photography','Videography','Drone Operating','Printing','Other']
 el('skillChoices').innerHTML=skills.map(s=>'<label><input type="checkbox" name="skills" value="'+s+'"><span>'+s+'</span></label>').join('')
 const other=reg.elements.otherSkill
@@ -840,14 +841,14 @@ async function submit(e){
  if(password!==fields.get('repeat'))return notice(f,'The passwords do not match.')
 
  notice(f,'Creating account…',true)
- await create({mobile,fullName,village,address,skills:chosen,photo:profile,password})
+ await create({mobile,fullName,village,address,skills:chosen,photo:profile,password,deviceId})
  reg.reset();clearPic();other.hidden=true;other.required=false
  run(f,false);switchTo(false);login.elements.mobile.value=mobile
- login.elements.password.value='';notice(login,'Account created. Enter your password to log in.',true)
+ login.elements.password.value='';notice(login,'Registration submitted to Aditya Studio. Please wait for verification before signing in.',true)
  el('loginPass').focus()
  }else{
  notice(login,'Signing in…',true)
- const account=(await editorRequest('login',{mobile,password})).user
+ const account=(await editorRequest('login',{mobile,password,deviceId})).user
  login.reset()
  myMobile=mobile;myId=editorId(account);studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true

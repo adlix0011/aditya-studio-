@@ -52,15 +52,18 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
         if(['register','login'].includes(route)&&req.method==='POST'){
           limit(req);const phone=mobile(body.mobile),pass=String(body.password||'');
           if(!/^[6-9]\d{9}$/.test(phone)||pass.length<8||pass.length>128)fail('Enter a valid mobile and password (8–128 characters).');
+          const deviceId=text(body.deviceId,120);if(!deviceId)fail('This device could not be identified. Please refresh and try again.');
           let user=await get('accounts',phone);
           if(route==='register'){
             if(user)fail('This editor mobile is already registered. Please log in.',409);
             const fullName=text(body.fullName,100),address=text(body.address,500),village=text(body.village,100),skills=Array.isArray(body.skills)?body.skills.map(x=>text(x,100)).filter(Boolean).slice(0,20):[];
             if(!fullName||!address||!village||!skills.length)fail('Name, village, address and skills are required.');
-            const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
+            const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),deviceId,scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
             await put('accounts',phone,user);return {ok:true,user:clean(user)};
           }
+          if(user.deviceId&&user.deviceId!==deviceId)fail('This mobile number is already linked to another device.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
+          if(!user.deviceId){user={...user,deviceId};await put('accounts',phone,user);}
           await startSession(req,res,user);return {ok:true,user:clean(user)};
         }
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
