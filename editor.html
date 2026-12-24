@@ -384,14 +384,14 @@ function rankCard(score,team,position,compact=false){
  const previous=rankPoints.get(score.id),gain=rankReady&&previous!==undefined?score.points-previous:0;if(gain>0)card.classList.add('rankUp')
  const trophy=document.createElement('span');trophy.className='rankTrophy';trophy.textContent=position<3?['🏆','🥈','🥉'][position]:'#'+score.rank
  const avatar=document.createElement('span');avatar.className='rankAvatar';if(member?.photo&&photoOK(member.photo)){const image=document.createElement('img');image.src=member.photo;image.alt='';avatar.append(image)}else avatar.textContent=initials(score.name)
- const identity=document.createElement('span');identity.className='rankIdentity';const name=document.createElement('strong');name.className='rankName';name.textContent=score.name;const label=document.createElement('small');label.className='rankLabel';label.textContent='Rank #'+score.rank+(score.id===myId?' · You':'');identity.append(name,label)
+ const identity=document.createElement('span');identity.className='rankIdentity';const name=document.createElement('strong');name.className='rankName';name.textContent=score.name;const label=document.createElement('small');label.className='rankLabel';label.textContent='Rank #'+score.rank+(score.id===scope?' · You':'');identity.append(name,label)
  const points=document.createElement('b');points.className='rankPoints';points.textContent=score.points+' pts';card.append(trophy,avatar,identity,points);return {card,gain}
 }
 function updateRankShowcase(board,team,announce=true){
  const podium=document.querySelector('#rankPodium'),rest=document.querySelector('#rankRest');if(!podium||!rest)return
  podium.replaceChildren();rest.replaceChildren();let ownGain=0,ownScore
- board.slice(0,1).forEach((score,index)=>{const out=rankCard(score,team,index);podium.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
- board.slice(1).forEach((score,index)=>{const position=index+1,out=rankCard(score,team,position,position>2);rest.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
+ board.slice(0,1).forEach((score,index)=>{const out=rankCard(score,team,index);podium.append(out.card);if(score.id===scope){ownGain=out.gain;ownScore=score}})
+ board.slice(1).forEach((score,index)=>{const position=index+1,out=rankCard(score,team,position,position>2);rest.append(out.card);if(score.id===scope){ownGain=out.gain;ownScore=score}})
  if(announce&&rankReady&&ownScore&&ownGain>0)celebratePoints(ownScore,ownGain)
  rankPoints=new Map(board.map(score=>[score.id,score.points]));if(announce)rankReady=true
  const live=document.querySelector('#rankLive');if(live)live.textContent='● Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
@@ -668,14 +668,15 @@ document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>{if(!busy)dlg.clos
 dlg.oncancel=e=>{if(busy)e.preventDefault()}
 function tick(){
  $('#today').textContent=fmt(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})
- document.querySelectorAll('article').forEach(a=>{
- const r=rows.find(v=>v.id===a.dataset.id)
+ document.querySelectorAll('#list article[data-id]').forEach(a=>{
+ const r=rows.find(v=>v.id===a.dataset.id);if(!r)return
  if(a.className!=='c'+level(r))render()
  else a.querySelector('.timer span').textContent=countdown(r)
  })
 }
 setupExtras();render();refresh();tick();setInterval(tick,1000)
 setInterval(()=>{if(!document.hidden&&!dlg.open&&!document.activeElement.closest('article'))refresh()},60000)
+return {updateRankShowcase}
 }
 (()=>{
 const el=id=>document.getElementById(id),login=el('loginForm'),reg=el('registerForm'),picker=el('portraitFile')
@@ -756,7 +757,7 @@ function run(form,lock){
 }
 async function teamList(){return (await editorRequest('team')).team}
 const presenceApi='/api/editor/attendance'
-var myId,myMobile,monthKey='',attendanceUser,boardVersion=0
+let studioView,myId,myMobile,monthKey='',attendanceUser,boardVersion=0
 async function presenceRequest(method='GET'){
  const response=await fetch(presenceApi+'?mobile='+encodeURIComponent(myMobile),{method,headers:{'Content-Type':'application/json'},cache:'no-store'})
  const data=await response.json().catch(()=>({}))
@@ -825,8 +826,8 @@ async function showScores(){
  const lists=await Promise.all(team.map(async u=>{try{return await allJobs(u.scope)}catch{return []}}))
  if(version!==boardVersion)return
  attendanceUser=team.find(u=>editorId(u)===myId)
- drawMonth()
- const board=totals(team,lists),mine=board.find(s=>s.id===myId);updateRankShowcase(board,team)
+ if(attendanceUser)drawMonth()
+ const board=totals(team,lists),mine=board.find(s=>s.id===myId);studioView?.updateRankShowcase(board,team)
  if(!mine)return
  el('myRank').textContent='#'+mine.rank
  el('myPoints').textContent=mine.points
@@ -924,7 +925,7 @@ async function submit(e){
  }
  const account=loginResult.user
  login.reset()
- myMobile=mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account)
+ myMobile=mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studioView=studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true
  document.body.classList.remove('locked');window.scrollTo(0,0);refreshPresence()
  }
@@ -933,7 +934,7 @@ async function submit(e){
 }
 login.onsubmit=reg.onsubmit=submit
 el('logout').onclick=async()=>{try{await editorRequest('logout',{});location.reload()}catch(error){result.textContent=error.message}}
-editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
+editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);if(typeof enablePointNotifications==='function')enablePointNotifications();studioView=studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })()</script><script>(()=>{const r=document.documentElement,b=document.getElementById('theme')
 const set=t=>{r.dataset.theme=t;b.textContent=t==='dark'?'☀️ Day':'🌙 Dark'}

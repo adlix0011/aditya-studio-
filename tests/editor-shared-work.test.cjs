@@ -50,3 +50,32 @@ test('An editor cannot update another editor\'s shared work item',async()=>{
   assert.equal(saved.work[':a'].items.length,0);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+
+test('Real ranking and work refresh render together without auth closure variables',async()=>{
+ const nodes=new Map();
+ function node(){return {children:[],classList:{add(){}},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items}}}
+ for(const id of ['#rankPodium','#rankRest','#rankLive'])nodes.set(id,node());
+ const team=[{scope:':b',fullName:'Earlier editor',createdAt:'2026-01-01',presentDays:[]},{scope:':a',fullName:'Current editor',createdAt:'2026-02-01',presentDays:[]},{scope:':c',fullName:'Third editor',createdAt:'2026-03-01',presentDays:[]},{scope:':d',fullName:'Fourth editor',createdAt:'2026-04-01',presentDays:[]}];
+ const context=vm.createContext({document:{createElement:node,querySelector:id=>nodes.get(id)},scope:':a',photoOK:()=>false,editorId:u=>u.scope,listEditors:async()=>team,allJobs:async scope=>scope===':a'?[{id:'one',state:'Posted'}]:[],render(){},console,Map,Date});
+ const ranking=html.slice(html.indexOf('let rankPoints='),html.indexOf('const driveUI='));
+ const scoring=html.slice(html.indexOf('function totals('),html.indexOf('function enablePointNotifications'));
+ vm.runInContext('let busy=false,epoch=0,rows=[],failed=false,loading=true,loadError="";'+scoring+ranking+refreshSource,context);
+ await vm.runInContext('refresh()',context);
+ assert.equal(vm.runInContext('failed',context),false);
+ assert.equal(vm.runInContext('rows.length',context),1);
+ assert.equal(nodes.get('#rankPodium').children.length,1);
+ assert.equal(nodes.get('#rankRest').children.length,3);
+ const first=nodes.get('#rankPodium').children[0];
+ assert.equal(first.children[2].children[0].textContent,'Earlier editor');
+ assert.match(nodes.get('#rankRest').children[0].children[2].children[1].textContent,/You/);
+});
+
+test('Post timer ignores ranking cards and stale post elements',()=>{
+ const timer={},post={dataset:{id:'one'},className:'c0',querySelector:()=>timer};
+ const ranking={dataset:{},className:'rankCard'};
+ const context=vm.createContext({$:()=>({}),fmt:()=>'',rows:[{id:'one'}],level:r=>{assert.ok(r);return 0},countdown:()=>'1 day left',render(){},document:{querySelectorAll:selector=>selector==='#list article[data-id]'?[post,{dataset:{id:'removed'}}]:[post,ranking]}});
+ vm.runInContext(html.slice(html.indexOf('function tick(){'),html.indexOf('setupExtras();render();refresh();tick();')),context);
+ vm.runInContext('tick()',context);
+ assert.equal(timer.textContent,'1 day left');
+});
