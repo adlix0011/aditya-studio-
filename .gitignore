@@ -34,3 +34,7 @@ firebase-service-account.json
 
 /android/app/google-services.json
 /android/.android-user-home/
+
+# Private editor accounts, work and sessions
+editor-data.json
+editor-data.json.tmp

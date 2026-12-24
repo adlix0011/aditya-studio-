@@ -1779,8 +1779,10 @@ function liveRevision() {
   return files.map(file => { try { return path.basename(file) + ':' + Math.floor(fs.statSync(file).mtimeMs); } catch (e) { return path.basename(file) + ':0'; } }).join('|');
 }
 
+const editorApi = require('./editor-api.cjs')({ dataDir:DATA_DIR, getDb:()=>useMongo?mongoDb:null, mongoConfigured:()=>!!MONGODB_URI, readBody });
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+  if (await editorApi(req,res)) return;
 
   // Meta verifies this public endpoint before enabling WhatsApp webhooks.
   // The verify token is compared server-side and is never sent to clients.
@@ -8160,7 +8162,8 @@ function createDailyAutomaticBackup() {
       localDeliveryOrders: read(LOCAL_DELIVERY_ORDERS_FILE), localDeliveryLocks: read(LOCAL_DELIVERY_LOCKS_FILE),
       localDeliveryWalletLedger: read(LOCAL_DELIVERY_LEDGER_FILE),
       frameOrders: read(FRAME_ORDERS_FILE), notifications: read(NOTIF_FILE),
-      codes: read(CODES_FILE), settings: read(SETTINGS_FILE)
+      codes: read(CODES_FILE), settings: read(SETTINGS_FILE),
+      editorData: read(path.join(DATA_DIR, 'editor-data.json'))
     };
     fs.writeFileSync(target, JSON.stringify(payload, null, 2), 'utf8');
     const old = fs.readdirSync(AUTO_BACKUP_DIR).filter(f => /^aditya-studio-auto-.*\.json$/.test(f)).sort().reverse().slice(30);

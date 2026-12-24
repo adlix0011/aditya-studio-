@@ -1,0 +1,95 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {promisify}=require('node:util');
+const scrypt=promisify(crypto.scrypt);
+module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}){
+  const file=path.join(dataDir,'editor-data.json');
+  let queue=Promise.resolve();
+  const serial=fn=>{const job=queue.then(fn,fn);queue=job.catch(()=>{});return job;};
+  function fail(message,status=400){const e=Error(message);e.status=status;throw e;}
+  function db(){const value=getDb();if(mongoConfigured()&&!value)fail('Editor database connecting. Please retry shortly.',503);return value;}
+  function local(){try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){if(e.code==='ENOENT')return {};throw e;}}
+  async function get(kind,id){const mongo=db();return mongo?await mongo.collection('editor_'+kind).findOne({_id:id}):local()[kind]?.[id];}
+  async function list(kind){const mongo=db();return mongo?await mongo.collection('editor_'+kind).find({}).toArray():Object.values(local()[kind]||{});}
+  async function put(kind,id,value){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).replaceOne({_id:id},{...value,_id:id},{upsert:true});return;}
+    const data=local();data[kind]??={};data[kind][id]=value;const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);
+  }
+  async function remove(kind,id){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).deleteOne({_id:id});return;}const data=local();if(data[kind])delete data[kind][id];const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);}
+  const clean=user=>{const {passwordHash,salt,version,_id,...safe}=user;return safe;};
+  const text=(v,max)=>String(v||'').trim().slice(0,max);
+  const mobile=v=>text(v,30).replace(/[\s()-]/g,'').replace(/^(?:\+91|91|0)(?=\d{10}$)/,'');
+  const tokenHash=v=>crypto.createHash('sha256').update(v).digest('hex');
+  async function passwordHash(pass,salt){return (await scrypt(pass,salt,64)).toString('hex');}
+  async function matches(pass,user){if(!user)return false;const actual=Buffer.from(await passwordHash(pass,user.salt),'hex'),expected=Buffer.from(user.passwordHash,'hex');return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}
+  function cookie(req,res,value,age){const secure=req.socket.encrypted||String(req.headers['x-forwarded-proto']).split(',')[0]==='https';res.setHeader('Set-Cookie','aditya_editor_session='+value+'; Path=/api/editor; HttpOnly; SameSite=Strict; Max-Age='+age+(secure?'; Secure':''));}
+  function sessionToken(req){return String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('aditya_editor_session='))?.split('=')[1]||'';}
+  async function session(req){const token=sessionToken(req);if(!token)fail('Please log in to your editor account.',401);const session=await get('sessions',tokenHash(token));if(!session||session.expires<Date.now())fail('Editor session expired. Please log in.',401);const user=await get('accounts',session.mobile);if(!user||user.version!==session.version)fail('Please log in again.',401);return user;}
+  async function startSession(req,res,user){const old=sessionToken(req);if(old)await remove('sessions',tokenHash(old));const token=crypto.randomBytes(32).toString('hex');await put('sessions',tokenHash(token),{mobile:user.mobile,version:user.version,expires:Date.now()+30*86400000});cookie(req,res,token,30*86400);}
+  const attempts=new Map();
+  function limit(req){const key=req.socket.remoteAddress;const now=Date.now();let row=attempts.get(key);if(!row||row.until<now)row={n:0,until:now+600000};row.n++;attempts.set(key,row);if(attempts.size>5000)for(const [k,v]of attempts)if(v.until<now)attempts.delete(k);if(row.n>50)fail('Too many attempts. Try again in 10 minutes.',429);}
+  function photo(value){if(!value)return '';if(typeof value!=='string'||value.length>2000000||!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value))fail('Use a smaller JPG/PNG photo.');return value;}
+  function work(input,old,team){
+    const title=text(input.title,300),start=text(input.start,40),due=text(input.due,40),state=text(input.state,30);
+    if(!title||!Number.isFinite(Date.parse(start))||!Number.isFinite(Date.parse(due))||Date.parse(start)>Date.parse(due)||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
+    const selected=team.find(x=>(x.scope||'')===input.editorId);
+    if(state==='Completed'&&!selected)fail('Choose a registered editor.');
+    return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorId:selected?.scope||'',editor:selected?.fullName||'',updatedAt:new Date().toISOString()};
+  }
+  return async(req,res)=>{
+    const url=new URL(req.url,'http://localhost');if(!url.pathname.startsWith('/api/editor/'))return false;
+    const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
+    try{
+      if(req.method!=='GET'&&req.method!=='POST')fail('Method not allowed',405);
+      if(req.method==='POST'){
+        const origin=req.headers.origin;
+        if(origin&&new URL(origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+        if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+      }
+      const route=url.pathname.slice('/api/editor/'.length),body=req.method==='POST'?await readBody(req,20e6):{};
+      const result=await serial(async()=>{
+        if(['register','login'].includes(route)&&req.method==='POST'){
+          limit(req);const phone=mobile(body.mobile),pass=String(body.password||'');
+          if(!/^[6-9]\d{9}$/.test(phone)||pass.length<8||pass.length>128)fail('Enter a valid mobile and password (8–128 characters).');
+          let user=await get('accounts',phone);
+          if(route==='register'){
+            if(user)fail('This editor mobile is already registered. Please log in.',409);
+            const fullName=text(body.fullName,100),address=text(body.address,500),village=text(body.village,100),skills=Array.isArray(body.skills)?body.skills.map(x=>text(x,100)).filter(Boolean).slice(0,20):[];
+            if(!fullName||!address||!village||!skills.length)fail('Name, village, address and skills are required.');
+            const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
+            await put('accounts',phone,user);return {ok:true,user:clean(user)};
+          }
+          if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
+          await startSession(req,res,user);return {ok:true,user:clean(user)};
+        }
+        if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
+        const user=await session(req);
+        if(route==='me'&&req.method==='GET')return {ok:true,user:clean(user)};
+        if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart})=>({fullName,scope,presentDays,attendanceStart}))};
+        if(route==='password'&&req.method==='POST'){
+          const next=String(body.newPassword||'');if(next.length<8||next.length>128)fail('Use 8–128 characters.');if(!await matches(String(body.oldPassword||''),user))fail('wrong');if(next===body.oldPassword)fail('same');
+          const salt=crypto.randomBytes(16).toString('hex');const updated={...user,salt,passwordHash:await passwordHash(next,salt),version:user.version+1};await put('accounts',user.mobile,updated);await startSession(req,res,updated);return {ok:true};
+        }
+        if(route==='work'&&req.method==='GET'){
+          const scope=url.searchParams.get('scope')||user.scope;const jobs=(await get('work',scope))?.items||[];
+          return {ok:true,items:scope===user.scope?jobs:jobs.map(({id,state,kind,editorId,editor})=>({id,state,kind,editorId,editor}))};
+        }
+        if(route==='work'&&req.method==='POST'){
+          const items=(await get('work',user.scope))?.items||[];const previous=body.id?items.find(x=>x.id===body.id):null;
+          if(body.id&&(!previous||previous.rev!==body.rev))fail('This work changed. Refresh and reopen it.',409);
+          const item=work(body,previous,await list('accounts'));if(previous)items[items.indexOf(previous)]=item;else items.unshift(item);
+          await put('work',user.scope,{items});return {ok:true,item};
+        }
+        if(route==='restore'&&req.method==='POST'){
+          if(!Array.isArray(body.items)||body.items.length>2000)fail('Invalid backup.');const team=await list('accounts');
+          const items=body.items.map(row=>work(row,null,team));const previous=(await get('work',user.scope))?.items||[];
+          if(body.onlyIfEmpty&&previous.length)fail('Server work already exists; use Backup/Restore to merge deliberately.',409);
+          await put('backups',user.scope,{items:previous,savedAt:new Date().toISOString()});await put('work',user.scope,{items});return {ok:true};
+        }
+        if(route==='attendance')fail('Studio Wi-Fi attendance server is not connected to this website yet.',503);
+        fail('Editor endpoint not found.',404);
+      });
+      send(200,result);
+    }catch(error){if(!error.status)console.error('[editor]',error.message);send(error.status||500,{ok:false,message:error.status?error.message:'Editor data could not be saved. Please retry; your form is unchanged.'});}
+    return true;
+  };
+};

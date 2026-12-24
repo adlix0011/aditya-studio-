@@ -194,11 +194,11 @@ body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 
 <button type="submit" class="wide primary">Create account</button>
 <p class="wide alternate">Already registered? <button type="button" id="goLogin">Login</button></p>
 </form>
-</div><p class="localNote">Accounts and work are saved in this browser on this device.</p>
+</div><p class="localNote">Editor accounts and work are saved securely on the studio server. Separate from customer accounts.</p>
 </div><main>
 <div id="cards"></div><div class="panel"><div class="toolbar"><div class="flex workHead"><h2>Work List</h2><span id="count">0</span><button id="add" data-i="plus">Add Work</button></div><div class="tools"><label data-i="search"><input id="search" type="search" aria-label="Search work" placeholder="Search work or client"></label><select id="type" aria-label="Work type"></select><label data-i="sort"><select id="sort" aria-label="Sort by"><option>Due date</option><option>Start date</option><option>Newest</option></select></label></div></div>
 <div class="sheet"><div class="head"><span>Photo</span><span>Work / Client</span><span>Editor</span><span>Open File</span><span>Start · IST</span><span>Due · IST</span><span>Time remaining</span><span>Status</span><span></span></div>
-<div id="list"></div></div><div id="empty"><svg viewBox="0 0 120 86" width="110" aria-hidden="true"><ellipse cx="60" cy="46" rx="54" ry="37" fill="#f2efff"/><g transform="rotate(9 60 45)"><rect x="35" y="10" width="50" height="68" rx="7" fill="#af9dfa"/><rect x="39" y="14" width="42" height="59" rx="4" fill="white"/><rect x="49" y="6" width="22" height="13" rx="4" fill="#7558df"/><path stroke="#cec4ff" stroke-width="4" d="M46 31h27M46 43h27M46 55h17"/></g><circle cx="83" cy="64" r="15" fill="#7053dd"/><path d="m76 64 5 5 9-10" stroke="white" stroke-width="3" fill="none"/></svg><h3></h3><p></p><button id="action"></button></div></div><div class="flex" style="flex-wrap:wrap;margin:-25px 0 30px"><div style="flex:1 1 100%"><h3>Google Drive backup</h3><small>Choose a private folder in Google Drive for desktop. Each change saves a separate copy of the full list.</small><small id="driveStatus" role="status">No folder selected · Browser only</small></div><button id="connect" disabled style="background:#6244d4;color:white">Choose Drive folder</button><button id="resume" hidden>Reconnect</button><button id="backup">Download backup</button><button id="restore">Restore</button><input type="file" id="file" hidden accept=".json"></div></main>
+<div id="list"></div></div><div id="empty"><svg viewBox="0 0 120 86" width="110" aria-hidden="true"><ellipse cx="60" cy="46" rx="54" ry="37" fill="#f2efff"/><g transform="rotate(9 60 45)"><rect x="35" y="10" width="50" height="68" rx="7" fill="#af9dfa"/><rect x="39" y="14" width="42" height="59" rx="4" fill="white"/><rect x="49" y="6" width="22" height="13" rx="4" fill="#7558df"/><path stroke="#cec4ff" stroke-width="4" d="M46 31h27M46 43h27M46 55h17"/></g><circle cx="83" cy="64" r="15" fill="#7053dd"/><path d="m76 64 5 5 9-10" stroke="white" stroke-width="3" fill="none"/></svg><h3></h3><p></p><button id="action"></button></div></div><div class="flex" style="flex-wrap:wrap;margin:-25px 0 30px"><div style="flex:1 1 100%"><h3>Google Drive backup</h3><small>Choose a private folder in Google Drive for desktop. Each change saves a separate copy of the full list.</small><small id="driveStatus" role="status">Server saved · Optional Drive backup</small></div><button id="connect" disabled style="background:#6244d4;color:white">Choose Drive folder</button><button id="resume" hidden>Reconnect</button><button id="backup">Download backup</button><button id="importLocalWork" type="button">Import old browser work</button><span id="importLocalStatus" role="status"></span><button id="restore">Restore</button><input type="file" id="file" hidden accept=".json"></div></main>
 <dialog aria-labelledby="dialogtitle"><form><div class="wide flex ends"><h2 id="dialogtitle"></h2><button type="button" class="cancel" aria-label="Close" data-i="close"></button></div>
 <div class="upload wide"><img id="thumb" alt="Work preview" hidden><label><span id="imageHint">Add photo</span><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" hidden id="removePhoto">Remove</button><small>JPG, PNG or WebP · Preview up to 600 px</small></div><label class="wide">Work title *<input name="title" required maxlength="140" placeholder="e.g. Wedding film edit" autofocus></label>
 <label>Work type<select name="kind" required></select><small id="kindHint"></small></label><label>Client name<input name="client" maxlength="120" placeholder="Optional"></label>
@@ -208,8 +208,8 @@ body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 
 <div class="profileCover"><span>My profile</span><button type="button" id="profileClose" aria-label="Close profile">×</button></div>
 <div class="profileBody">
 <div id="bigPortrait"><span></span><img alt="Profile photo" hidden></div>
-<div class="profileHeading"><h2 id="memberName"></h2><button type="button" id="verifiedLocal" aria-label="Password verified on this device" aria-expanded="false" aria-controls="badgeInfo" title="Password verified on this device"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="#1988ff" d="M12 0 15 2.3 18 1.6 19.4 4.6 22.4 6 21.7 9 24 12 21.7 15 22.4 18 19.4 19.4 18 22.4 15 21.7 12 24 9 21.7 6 22.4 4.6 19.4 1.6 18 2.3 15 0 12 2.3 9 1.6 6 4.6 4.6 6 1.6 9 2.3Z"/><path d="m7.3 12 3.2 3.1 6.4-6.5" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-<p id="badgeInfo" hidden>Password verified on this device. Mobile number has not been verified by OTP.</p>
+<div class="profileHeading"><h2 id="memberName"></h2><button type="button" id="verifiedLocal" aria-label="Password verified by the studio server" aria-expanded="false" aria-controls="badgeInfo" title="Password verified by the studio server"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="#1988ff" d="M12 0 15 2.3 18 1.6 19.4 4.6 22.4 6 21.7 9 24 12 21.7 15 22.4 18 19.4 19.4 18 22.4 15 21.7 12 24 9 21.7 6 22.4 4.6 19.4 1.6 18 2.3 15 0 12 2.3 9 1.6 6 4.6 4.6 6 1.6 9 2.3Z"/><path d="m7.3 12 3.2 3.1 6.4-6.5" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<p id="badgeInfo" hidden>Password verified by the studio server. Mobile number has not been verified by OTP.</p>
 <div class="studioStats"><div class="scoreRow"><div class="statPresent">Present<b id="nPresent">–</b></div><div class="statAbsent">Absent<b id="nAbsent">–</b></div><div class="statRank">Rank<b id="myRank">–</b></div><div class="statPoints">Points<b id="myPoints">–</b></div></div>
 <div id="pointSplit"></div>
 <details id="calendarPane" open><summary>Attendance</summary><div id="monthBar"><button type="button" aria-label="Previous month" id="monthBack">‹</button><strong id="attMonth"></strong><button type="button" aria-label="Next month" id="monthNext">›</button></div><div class="calendarGrid" id="dateGrid"></div><small id="attHelp"></small></details>
@@ -254,45 +254,19 @@ function monthDays(start,presentDays,month,today){
  return {date,state:date<start||date>today?'neutral':days.has(date)?'present':date<today?'absent':'neutral'}
  })
 }
-async function allJobs(scope){
- return new Promise((resolve,reject)=>{
- const req=indexedDB.open('studio-jobs:'+location.pathname+scope,1)
- req.onupgradeneeded=()=>req.result.createObjectStore('records')
- req.onerror=()=>reject(req.error)
- req.onsuccess=()=>{
- const db=req.result
- const data=db.transaction('records').objectStore('records').get('work')
- data.onsuccess=()=>{try{resolve(data.result??JSON.parse(localStorage.getItem('aditya-studio-work-v1'+scope)||'[]'))}catch(e){reject(e)}}
- data.onerror=()=>reject(data.error);db.close()
- }
- })
+async function editorRequest(route,body){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
+ try{
+ const response=await window.fetch('/api/editor/'+route,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined})
+ const data=await response.json();if(!response.ok)throw Error(data.message||'Editor server error');return data
+ }catch(error){if(error.name==='AbortError')throw Error('Server timeout. Please retry.');throw error}finally{clearTimeout(timer)}
 }
+async function allJobs(scope){return (await editorRequest('work?scope='+encodeURIComponent(scope))).items}
 function studio(scope,editors,listEditors){
 const key='aditya-studio-work-v1'+scope
 const photoOK=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)
-const archiveDB=new Promise((resolve,reject)=>{
- const req=indexedDB.open('studio-jobs:'+location.pathname+scope,1)
- req.onupgradeneeded=()=>req.result.createObjectStore('records')
- req.onsuccess=()=>resolve(req.result)
- req.onerror=()=>reject(Error('Enable browser storage to save work.'))
-})
-async function read(){
- const base=await archiveDB
- return new Promise((resolve,reject)=>{
- const req=base.transaction('records').objectStore('records').get('work')
- req.onsuccess=()=>{try{resolve(req.result??JSON.parse(localStorage.getItem(key)||'[]'))}catch(e){reject(e)}}
- req.onerror=()=>reject(req.error)
- })
-}
-async function writeAll(items){
- const base=await archiveDB
- return new Promise((resolve,reject)=>{
- const tx=base.transaction('records','readwrite')
- tx.oncomplete=()=>resolve()
- tx.onabort=()=>reject(Error('Could not save. Check browser storage space.'))
- tx.objectStore('records').put(items,'work')
- })
-}
+async function read(){return (await editorRequest('work')).items}
+async function writeAll(items){await editorRequest('restore',{items})}
 function pathURL(value){
  const path=value.trim().replace(/^"|"$/g,'').replaceAll('\\','/')
  if(!/^[A-Za-z]:\//.test(path)||/[\u0000-\u001f<>|"*?]/.test(path)||path.slice(2).includes(':'))return ''
@@ -436,17 +410,34 @@ connect.onclick=async()=>{
 resume.onclick=async()=>{try{if(await folder.requestPermission(mode)==='granted')await flush();else show('Folder access denied. Backups pending.',true)}catch{show('Please choose the folder again.',true)}}
 setInterval(()=>{if(folder&&!running&&!document.hidden)void flush()},30000)
 async function fetch(url,opts){
- const list=await read()
- if(!opts)return Response.json(list)
- const d=JSON.parse(opts.body)
- if(d.id){
- const index=list.findIndex(r=>r.id===d.id&&r.rev===d.rev)
- if(index===-1)return Response.json({},{status:409})
- d.rev++;list[index]=d
- }else{d.id=crypto.randomUUID();d.rev=1;list.unshift(d)}
- await writeAll(list);await snapshot(list)
- return Response.json(d)
+ const response=await window.fetch('/api/editor/work',{...opts,credentials:'same-origin',cache:'no-store'})
+ const data=await response.json()
+ return Response.json(response.ok?(opts?data.item:data.items):data,{status:response.status})
 }
+
+document.querySelector('#importLocalWork').onclick=async()=>{
+ const button=document.querySelector('#importLocalWork'),status=document.querySelector('#importLocalStatus')
+ button.disabled=true;status.textContent='Checking old browser work…'
+ const getOld=(name,store,key)=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open(name,1);let missing=false
+  req.onupgradeneeded=()=>{missing=true;req.transaction.abort()}
+  req.onerror=()=>missing?resolve(null):reject(req.error)
+  req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains(store)){db.close();return resolve(null)}const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);db.close()}
+ })
+ try{
+  const user=(await editorRequest('me')).user
+  let previous,oldPath
+  for(const candidate of ['/editor','/editor/']){previous=await getOld('aditya-accounts:'+candidate,'users',user.mobile);if(previous){oldPath=candidate;break}}
+  if(!previous)throw Error('No old editor account found in this browser. Use a downloaded backup with Restore.')
+  const oldScope=previous.scope||''
+  const oldItems=await getOld('studio-jobs:'+oldPath+oldScope,'records','work')||JSON.parse(localStorage.getItem('aditya-studio-work-v1'+oldScope)||'[]')
+  if(!oldItems.length)throw Error('No old work found for this editor account.')
+  if(!confirm('Import '+oldItems.length+' old tasks into your server editor account? Existing server work will not be replaced.')){status.textContent='Import cancelled';return}
+  const items=oldItems.map(item=>({...item,...(item.editorId===(oldScope||'first')||item.editor===previous.fullName?{editorId:user.scope,editor:user.fullName}:{})}))
+  await editorRequest('restore',{items,onlyIfEmpty:true});await refresh();status.textContent='Old work imported and saved on the server.'
+ }catch(error){status.textContent=error.message||'Import failed. Old browser data is unchanged.'}finally{button.disabled=false}
+}
+
 document.querySelector('#backup').onclick=async()=>{
  const a=document.createElement('a')
  a.download=filename()
@@ -542,7 +533,7 @@ function render(){
  $('#list').innerHTML=view.map(row).join('')
  $('#empty').hidden=!!view.length
  $('#empty h3').textContent=failed?'Could not load work':loading?'Loading work…':rows.length?'No matching work':'No work added yet'
- $('#empty p').textContent=failed?'Allow browser storage and reopen this file.':loading?'':rows.length?'Try a different search or filter.':'Add your first studio task to start tracking deadlines.'
+ $('#empty p').textContent=failed?'Check your connection and editor login, then retry.':loading?'':rows.length?'Try a different search or filter.':'Add your first studio task to start tracking deadlines.'
  $('#action').textContent=failed?'Retry':'Clear filters'
  $('#action').hidden=loading||(!failed&&!rows.length)
 }
@@ -680,44 +671,8 @@ for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{
  const field=el(btn.dataset.view),show=field.type==='password'
  field.type=show?'text':'password';btn.textContent=show?'Hide':'Show'
 }
-function accounts(){
- return new Promise((resolve,reject)=>{
- const req=indexedDB.open('aditya-accounts:'+location.pathname,1)
- req.onupgradeneeded=()=>req.result.createObjectStore('users',{keyPath:'mobile'})
- req.onsuccess=()=>resolve(req.result)
- req.onerror=()=>reject(req.error)
- })
-}
-async function hash(password,salt){
- if(crypto.subtle){
-  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits'])
-  const bytes=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,256)
-  return new Uint8Array(bytes)
- }
- const input=new TextEncoder().encode(password),out=new Uint8Array(32)
- let a=2166136261>>>0,b=2246822519>>>0
- for(let round=0;round<120000;round++)for(let i=0;i<input.length+salt.length;i++){
-  const value=i<input.length?input[i]:salt[i-input.length]
-  a=Math.imul(a^value^round,16777619)>>>0;b=Math.imul(b+value+a,3266489917)>>>0
- }
- for(let i=0;i<32;i++){a=Math.imul(a^(b>>>((i%4)*8)),2246822519)>>>0;b=Math.imul(b+a+i,3266489917)>>>0;out[i]=(a^b)>>>((i%4)*8)&255}
- return out
-}
-async function lookup(mobile){
- const db=await accounts()
- return new Promise((resolve,reject)=>{
- const q=db.transaction('users').objectStore('users').get(mobile)
- q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);db.close()
- })
-}
-async function create(user){
- const db=await accounts()
- return new Promise((resolve,reject)=>{
- const tx=db.transaction('users','readwrite'),store=tx.objectStore('users'),q=store.count()
- q.onsuccess=()=>store.add({...user,scope:q.result?':'+crypto.randomUUID():''})
- tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);db.close()
- })
-}
+async function lookup(mobile){const out=await editorRequest('me');return out.user.mobile===mobile?out.user:undefined}
+async function create(user){return editorRequest('register',user)}
 function mobileOf(value){
  return value.replace(/[\s()-]/g,'').replace(/^(?:\+91|91|0)(?=\d{10}$)/,'')
 }
@@ -726,30 +681,8 @@ function run(form,lock){
  form.querySelector('.primary').disabled=lock
  el('loginTab').disabled=el('registerTab').disabled=lock
 }
-async function teamList(){
- const db=await accounts()
- return new Promise((resolve,reject)=>{
- const req=db.transaction('users').objectStore('users').getAll()
- req.onsuccess=()=>resolve(req.result.map(({fullName,scope,presentDays,attendanceStart})=>({fullName,scope,presentDays,attendanceStart})).sort((a,b)=>a.fullName.localeCompare(b.fullName)))
- req.onerror=()=>reject(req.error);db.close()
- })
-}
-async function attendance(mobile,mark){
- const db=await accounts(),today=istDate()
- return new Promise((resolve,reject)=>{
- const tx=db.transaction('users','readwrite'),store=tx.objectStore('users'),q=store.get(mobile)
- q.onsuccess=()=>{
- const user=q.result
- if(!user){tx.abort();return}
- if(user.attendanceStart&&(!mark||user.presentDays?.includes(today)))return
- user.attendanceStart=user.attendanceStart||today
- user.presentDays=[...new Set([...(user.presentDays||[]),...(mark?[today]:[])])]
- store.put(user)
- }
- tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);db.close()
- })
-}
-const presenceApi=(location.protocol==='http:'&&location.port==='18746'?'':'http://192.168.1.14:18746')+'/api/attendance'
+async function teamList(){return (await editorRequest('team')).team}
+const presenceApi='/api/editor/attendance'
 let myId,myMobile,monthKey='',attendanceUser,boardVersion=0
 async function presenceRequest(method='GET'){
  const response=await fetch(presenceApi+'?mobile='+encodeURIComponent(myMobile),{method,headers:{'Content-Type':'application/json'},cache:'no-store'})
@@ -757,15 +690,7 @@ async function presenceRequest(method='GET'){
  if(!response.ok)throw new Error(data.message||'Studio Wi-Fi verification failed.')
  return data
 }
-async function syncPresence(days){
- if(!myMobile||!Array.isArray(days))return
- const db=await accounts()
- await new Promise((resolve,reject)=>{
-  const tx=db.transaction('users','readwrite'),store=tx.objectStore('users'),q=store.get(myMobile)
-  q.onsuccess=()=>{const user=q.result;if(user){user.attendanceStart=user.attendanceStart||days[0]||istDate();user.presentDays=[...new Set([...(user.presentDays||[]),...days])];store.put(user)}}
-  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);db.close()
- })
-}
+async function syncPresence(days){ /* Attendance is stored only by the verified server endpoint. */ }
 async function refreshPresence(){
  const gate=el('presenceGate'),button=el('presentNow'),title=el('presenceTitle'),text=el('presenceText')
  gate.hidden=true;gate.classList.remove('offline');button.disabled=true
@@ -875,24 +800,7 @@ el('profileClose').onclick=()=>{if(!changing)panel.close()}
 panel.oncancel=e=>{if(changing)e.preventDefault()}
 panel.onclose=()=>passwordArea(false)
 el('changeToggle').onclick=()=>passwordArea(change.hidden)
-async function updatePassword(mobile,oldPass,newPass){
- const user=await lookup(mobile)
- if(!user||!oldPass)throw Error('wrong')
- const oldCheck=await hash(oldPass,user.salt)
- if(!oldCheck.every((v,i)=>v===user.verifier[i]))throw Error('wrong')
- if(oldPass===newPass)throw Error('same')
- const salt=crypto.getRandomValues(new Uint8Array(16)),verifier=await hash(newPass,salt)
- const db=await accounts()
- return new Promise((resolve,reject)=>{
- const tx=db.transaction('users','readwrite'),users=tx.objectStore('users'),req=users.get(mobile)
- req.onsuccess=()=>{
- const latest=req.result
- if(!latest||!oldCheck.every((v,i)=>v===latest.verifier[i])){tx.abort();return}
- users.put({...latest,salt,verifier})
- }
- tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error('save'));db.close()
- })
-}
+async function updatePassword(mobile,oldPass,newPass){return editorRequest('password',{oldPassword:oldPass,newPassword:newPass})}
 change.onsubmit=async e=>{
  e.preventDefault();if(changing||!activeMobile)return
  const old=el('oldSecret').value,next=el('nextSecret').value
@@ -925,29 +833,27 @@ async function submit(e){
  if(!chosen.length||chosen.includes(''))return notice(f,'Select at least one skill and fill in Other if selected.')
  if(password.length<8)return notice(f,'Use at least 8 characters for your password.')
  if(password!==fields.get('repeat'))return notice(f,'The passwords do not match.')
- if(await lookup(mobile))return notice(f,'This mobile number is already registered. Please log in.')
+
  notice(f,'Creating account…',true)
- const salt=crypto.getRandomValues(new Uint8Array(16))
- await create({attendanceStart:istDate(),presentDays:[],mobile,fullName,village,address,skills:chosen,photo:profile,salt,verifier:await hash(password,salt)})
+ await create({mobile,fullName,village,address,skills:chosen,photo:profile,password})
  reg.reset();clearPic();other.hidden=true;other.required=false
  run(f,false);switchTo(false);login.elements.mobile.value=mobile
  login.elements.password.value='';notice(login,'Account created. Enter your password to log in.',true)
  el('loginPass').focus()
  }else{
  notice(login,'Signing in…',true)
- const account=await lookup(mobile)
- const check=await hash(password,account?.salt||new Uint8Array(16))
- if(!account||!check.every((v,i)=>v===account.verifier[i]))return notice(login,'Mobile number or password is incorrect.')
+ const account=(await editorRequest('login',{mobile,password})).user
  login.reset()
  myMobile=mobile;myId=editorId(account);studio(account.scope,await teamList(),teamList);displayMember(account)
  el('entry').hidden=true
  document.body.classList.remove('locked');window.scrollTo(0,0);refreshPresence()
  }
- }catch(err){notice(f,err.name==='ConstraintError'?'This mobile number is already registered.':'Unable to access local account storage. Check browser permissions and free space.')}
+ }catch(err){notice(f,err.message||'Unable to reach editor server. Please retry.')}
  finally{run(f,false)}
 }
 login.onsubmit=reg.onsubmit=submit
-el('logout').onclick=()=>{document.body.classList.add('locked');location.reload()}
+el('logout').onclick=async()=>{try{await editorRequest('logout',{});location.reload()}catch(error){result.textContent=error.message}}
+editorRequest('me').then(async({user:account})=>{myMobile=account.mobile;myId=editorId(account);studio(account.scope,await teamList(),teamList);displayMember(account);el('entry').hidden=true;document.body.classList.remove('locked');refreshPresence()}).catch(()=>{})
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })()</script><script>(()=>{const r=document.documentElement,b=document.getElementById('theme')
 const set=t=>{r.dataset.theme=t;b.textContent=t==='dark'?'☀️ Day':'🌙 Dark'}
