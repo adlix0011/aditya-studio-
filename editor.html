@@ -544,13 +544,15 @@ function render(){
  $('#action').hidden=loading||(!failed&&!rows.length)
 }
 function reset(){filter=0;$('#type').selectedIndex=0;$('#search').value='';render()}
-function openWork(r){
- generation++;editing=r;form.reset();form.elements.kind.innerHTML=options(types);fillEditors(r);preview(r?.photo);$('#save').disabled=busy
- $('#dialogtitle').textContent=r?'Edit work':'Add work'
+function openWork(r,readOnly=false){
+ generation++;editing=r;form.reset();form.elements.kind.innerHTML=options(types);fillEditors(r);preview(r?.photo)
+ Array.from(form.elements).forEach(el=>{if(!el.classList.contains('cancel'))el.disabled=readOnly})
+ $('#save').hidden=readOnly;$('#save').disabled=readOnly||busy
+ $('#dialogtitle').textContent=readOnly?'Work details':(r?'Edit work':'Add work')
  $('#save').textContent=r?'Save changes':'Save work'
  const data=r||{start:local(Date.now()),due:local(Date.now()+86400000)}
  for(const k of ['title','client','start','due','notes','rawPath','editPath','state'].filter(k=>k in data))if(form.elements.namedItem(k))form.elements.namedItem(k).value=data[k]
- $('#error').textContent='';pathUpdate('rawPath');pathUpdate('editPath');dlg.showModal();dlg.scrollTop=0
+ $('#error').textContent=readOnly?'View only — only the tagged editor can change this work.':'';pathUpdate('rawPath');pathUpdate('editPath');dlg.showModal();dlg.scrollTop=0
 }
 let toast
 function notify(t){$('#message').textContent=t;clearTimeout(toast);toast=setTimeout(()=>$('#message').textContent='',3600)}
@@ -591,8 +593,8 @@ $('#list').onclick=e=>{
  const r=rows.find(v=>v.id===e.target.closest('article').dataset.id)
  if(e.target.closest('.zoomBtn')){$('#zoom img').src=r.photo;$('#zoom').showModal();return}
  const canEdit=r.editorId?r.editorId===scope:(!r.ownerScope||r.ownerScope===scope)
- if(!canEdit){notify('Only the editor tagged on this work can change it.');return}
- openWork(r)
+ if(!canEdit){openWork(r,true);return}
+ openWork(r,false)
  if(e.target.closest('.noPhoto'))$('#imageFile').click()
 }
 $('#list').onchange=e=>{
