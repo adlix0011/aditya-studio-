@@ -105,7 +105,9 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         }
         if(route==='work'&&req.method==='GET'){
           const scope=url.searchParams.get('scope')||user.scope;const jobs=(await get('work',scope))?.items||[];
-          return {ok:true,items:scope===user.scope?jobs:jobs.map(({id,state,kind,editorId,editor})=>({id,state,kind,editorId,editor}))};
+          // Every verified editor can view the shared work board. Keep full job details
+          // available so the same post renders for every logged-in editor.
+          return {ok:true,items:jobs};
         }
         if(route==='work'&&req.method==='POST'){
           const items=(await get('work',user.scope))?.items||[];const previous=body.id?items.find(x=>x.id===body.id):null;
