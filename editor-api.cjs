@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const scrypt=promisify(crypto.scrypt);
-module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}){
+module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,isAdminAuthed=()=>false}){
   const file=path.join(dataDir,'editor-data.json');
   let queue=Promise.resolve();
   const serial=fn=>{const job=queue.then(fn,fn);queue=job.catch(()=>{});return job;};
@@ -38,9 +38,27 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody}
     return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorId:selected?.scope||'',editor:selected?.fullName||'',updatedAt:new Date().toISOString()};
   }
   return async(req,res)=>{
-    const url=new URL(req.url,'http://localhost');if(!url.pathname.startsWith('/api/editor/'))return false;
+    const url=new URL(req.url,'http://localhost');const admin=url.pathname.startsWith('/admin/editor-accounts');if(!admin&&!url.pathname.startsWith('/api/editor/'))return false;
     const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
     try{
+      if(admin){
+        if(!isAdminAuthed(req)){send(401,{ok:false,message:'Please sign in to the admin dashboard.'});return true;}
+        if(req.method==='GET'&&url.pathname==='/admin/editor-accounts'){
+          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'editor-admin.html')));return true;
+        }
+        if(req.method==='GET'&&url.pathname==='/admin/editor-accounts/data'){
+          const accounts=await serial(async()=>(await list('accounts')).map(x=>({mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null})));
+          send(200,{ok:true,accounts});return true;
+        }
+        if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/verify'){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+          const body=await readBody(req,10000);
+          await serial(async()=>{const phone=mobile(body.mobile),user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);await put('accounts',phone,{...user,verified:true,verifiedAt:new Date().toISOString()});});
+          send(200,{ok:true});return true;
+        }
+        fail('Admin endpoint not found.',404);
+      }
       if(req.method!=='GET'&&req.method!=='POST')fail('Method not allowed',405);
       if(req.method==='POST'){
         const origin=req.headers.origin;
