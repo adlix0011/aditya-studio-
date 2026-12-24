@@ -275,6 +275,7 @@ function totals(team,lists){
  result.forEach((s,i)=>s.rank=i&&result[i-1].points===s.points?result[i-1].rank:i+1)
  return result
 }
+function enablePointNotifications(){try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='default')void notifier.requestPermission()}catch{}}
 function monthDays(start,presentDays,month,today){
  const days=new Set(presentDays),first=month+'-01',d=new Date(first+'T00:00:00Z')
  const daysInMonth=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
@@ -372,7 +373,6 @@ function celebratePoints(score,gain){
  clearTimeout(rankToast);rankToast=setTimeout(()=>{popup.hidden=true},5200)
  try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='granted')new notifier('Premium points added ✨',{body:score.name+' earned +'+gain+' points. Current rank: #'+score.rank})}catch{}
 }
-function enablePointNotifications(){try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='default')void notifier.requestPermission()}catch{}}
 function rankCard(score,team,position,compact=false){
  const member=team.find(user=>editorId(user)===score.id),card=document.createElement('article');card.className='rankCard '+(compact?'':'rank'+(position+1));
  const previous=rankPoints.get(score.id),gain=rankReady&&previous!==undefined?score.points-previous:0;if(gain>0)card.classList.add('rankUp')
