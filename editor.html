@@ -334,7 +334,7 @@ function linkFor(path,label){
  return url?'<a class="quick" href="'+esc(url)+'" target="_blank" rel="noopener" title="Open File · '+esc(path)+'">'+label+'</a>':'<span class="missing">'+label+'</span>'
 }
 function row(r){
- const own=!r.ownerScope||r.ownerScope===scope
+ const own=r.editorId?r.editorId===scope:(!r.ownerScope||r.ownerScope===scope)
  const img=photoOK(r.photo)?'<button class="zoomBtn" aria-label="View photo"><img loading="lazy" src="'+r.photo+'" alt=""></button>':'<button class="noPhoto" aria-label="Add photo">'+icon('plus')+'</button>'
  const info=[r.title,r.client,r.kind].filter(Boolean).join(' · ')
  return '<article class="c'+level(r)+'" data-id="'+r.id+'">'+img+'<button class="details" title="'+esc(info)+'"><strong>'+esc(r.title)+'</strong> · '+esc(r.client||r.kind)+'</button><span class="clip" title="'+esc(r.editor||'')+'">'+esc(r.editor||'—')+'</span><div class="fileLinks">'+linkFor(r.rawPath,'Raw')+linkFor(r.editPath,'Edited')+'</div>'+['start','due'].map(k=>'<time title="'+esc(r[k].replace('T',' '))+' IST">'+fmt(time(r[k]),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+'</time>').join('')+'<div class="timer"><span>'+countdown(r)+'</span></div><div class="status"><select aria-label="Update status" '+(!own||busy?'disabled':'')+'>'+options(states,r.state)+'</select></div><button aria-label="Edit work" class="edit" '+(!own?'disabled':'')+'>'+icon('edit')+'</button></article>'
@@ -590,7 +590,8 @@ $('#list').onclick=e=>{
  if(!e.target.closest('button'))return
  const r=rows.find(v=>v.id===e.target.closest('article').dataset.id)
  if(e.target.closest('.zoomBtn')){$('#zoom img').src=r.photo;$('#zoom').showModal();return}
- if(r.ownerScope&&r.ownerScope!==scope){notify('Only the editor who created this work can change it.');return}
+ const canEdit=r.editorId?r.editorId===scope:(!r.ownerScope||r.ownerScope===scope)
+ if(!canEdit){notify('Only the editor tagged on this work can change it.');return}
  openWork(r)
  if(e.target.closest('.noPhoto'))$('#imageFile').click()
 }

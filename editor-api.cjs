@@ -123,8 +123,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         }
         if(route==='work'&&req.method==='POST'){
           // Locate an existing post in its owner's scope before applying the
-          // revision check. The ownership check below keeps shared posts
-          // visible while allowing changes only from the creating editor.
+          // revision check. The permission check below keeps shared posts
+          // visible while allowing changes only from the tagged editor.
           let targetScope=user.scope,items=(await get('work',targetScope))?.items||[];
           let previous=body.id?items.find(x=>x.id===body.id):null;
           if(body.id&&!previous){
@@ -135,7 +135,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
               if(match){targetScope=member.scope;items=memberItems;previous=match;break;}
             }
           }
-          if(body.id&&targetScope!==user.scope)fail('Only the editor who created this work can change it.',403);
+          const taggedScope=previous?.editorId||targetScope;
+          if(body.id&&taggedScope!==user.scope)fail('Only the editor tagged on this work can change it.',403);
           if(body.id&&(!previous||previous.rev!==body.rev))fail('This work changed. Refresh and reopen it.',409);
           const item=work(body,previous,await list('accounts'));if(previous)items[items.indexOf(previous)]=item;else items.unshift(item);
           await put('work',targetScope,{items});return {ok:true,item};
