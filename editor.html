@@ -262,7 +262,7 @@ function assigned(r,team){
 }
 function istDate(ms=Date.now()){return new Date(ms+19800000).toISOString().slice(0,10)}
 function totals(team,lists){
- const seen=new Set(),result=team.map(user=>({id:editorId(user),name:user.fullName,attendance:10*new Set(user.presentDays||[]).size,work:0,jobs:0}))
+ const seen=new Set(),result=team.map(user=>({id:editorId(user),name:user.fullName,createdAt:user.createdAt||'',attendance:10*new Set(user.presentDays||[]).size,work:0,jobs:0}))
  for(const list of lists)for(const job of list){
  if(job.state!=='Completed'||seen.has(job.id))continue
  const editor=assigned(job,team),points=awardRules.get(jobType(job.kind))
@@ -271,7 +271,13 @@ function totals(team,lists){
  const score=result.find(s=>s.id===editorId(editor));score.work+=points;score.jobs++
  }
  result.forEach(s=>s.points=s.work+s.attendance)
- result.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name))
+ result.sort((a,b)=>{
+  const points=b.points-a.points;if(points)return points
+  const at=Date.parse(a.createdAt),bt=Date.parse(b.createdAt)
+  if(Number.isFinite(at)&&Number.isFinite(bt)&&at!==bt)return at-bt
+  if(Number.isFinite(at)!==Number.isFinite(bt))return Number.isFinite(at)?-1:1
+  return a.name.localeCompare(b.name)
+ })
  result.forEach((s,i)=>s.rank=i&&result[i-1].points===s.points?result[i-1].rank:i+1)
  return result
 }

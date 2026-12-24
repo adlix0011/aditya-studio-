@@ -151,7 +151,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
         const user=await session(req);
         if(route==='me'&&req.method==='GET')return {ok:true,user:clean(user)};
-        if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo})=>({fullName,scope,presentDays,attendanceStart,photo:photo||''}))};
+        if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo,createdAt})=>({fullName,scope,presentDays,attendanceStart,photo:photo||'',createdAt:createdAt||''}))};
         if(route==='password'&&req.method==='POST'){
           const next=String(body.newPassword||'');if(next.length<8||next.length>128)fail('Use 8–128 characters.');if(!await matches(String(body.oldPassword||''),user))fail('wrong');if(next===body.oldPassword)fail('same');
           const salt=crypto.randomBytes(16).toString('hex');const updated={...user,salt,passwordHash:await passwordHash(next,salt),version:user.version+1};await put('accounts',user.mobile,updated);await startSession(req,res,updated);return {ok:true};
