@@ -19,7 +19,7 @@ function render(){
 
  const queryPosts=$('search').value.trim().toLowerCase();
  $('postList').replaceChildren();
- const visiblePosts=posts.filter(p=>![p.title,p.client,p.ownerName,p.ownerMobile,p.editor,p.kind,p.state,p.notes,p.rawPath,p.editPath].join(' ').toLowerCase().includes(queryPosts));
+ const visiblePosts=posts.filter(p=>[p.title,p.client,p.ownerName,p.ownerMobile,p.editor,p.kind,p.state,p.notes,p.rawPath,p.editPath].join(' ').toLowerCase().includes(queryPosts));
  for(const p of visiblePosts){
   const card=node('article','','postCard');
   card.append(node('h3',p.title||'Untitled work'));
