@@ -48,7 +48,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'editor-admin.html')));return true;
         }
         if(req.method==='GET'&&url.pathname==='/admin/editor-accounts/data'){
-          const accounts=await serial(async()=>Promise.all((await list('accounts')).map(async x=>{const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);return {mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal};})));
+          const accounts=await serial(async()=>Promise.all((await list('accounts')).map(async x=>{const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);return {mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal};})));
           send(200,{ok:true,accounts});return true;
         }
         if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/verify'){
@@ -81,14 +81,16 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           let user=await get('accounts',phone);
           if(route==='register'){
             if(user)fail('This editor mobile is already registered. Please log in.',409);
+            if((await list('accounts')).some(x=>x.deviceId===deviceId))fail('This device is already linked to another editor account.',409);
             const fullName=text(body.fullName,100),address=text(body.address,500),village=text(body.village,100),skills=Array.isArray(body.skills)?body.skills.map(x=>text(x,100)).filter(Boolean).slice(0,20):[];
             if(!fullName||!address||!village||!skills.length)fail('Name, village, address and skills are required.');
-            const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),deviceId,verified:false,scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
+            const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),deviceId,registeredIp:requestIp(req),verified:false,scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
             await put('accounts',phone,user);return {ok:true,user:clean(user)};
           }
           if(user.verified!==true)fail('Your registration is waiting for Aditya Studio verification.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
           if(user.deviceId&&user.deviceId!==deviceId)fail('This editor account is already linked to another device.',403);
+          if((await list('accounts')).some(x=>x.mobile!==phone&&x.deviceId===deviceId))fail('This device is already linked to another editor account.',403);
           user={...user,deviceId:user.deviceId||deviceId,lastLoginIp:requestIp(req),lastLoginAt:new Date().toISOString()};
           await put('accounts',phone,user);
           await startSession(req,res,user);return {ok:true,user:clean(user)};
