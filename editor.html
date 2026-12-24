@@ -370,9 +370,9 @@ function celebratePoints(score,gain){
  const popup=document.querySelector('#pointsCelebration');if(!popup)return
  popup.hidden=false;popup.innerHTML='<strong>✨ Premium points celebration!</strong><br>'+esc(score.name)+' earned <b>+'+gain+' points</b> and is now Rank #'+score.rank+'.'
  clearTimeout(rankToast);rankToast=setTimeout(()=>{popup.hidden=true},5200)
- try{if('Notification' in window&&Notification.permission==='granted')new Notification('Premium points added ✨',{body:score.name+' earned +'+gain+' points. Current rank: #'+score.rank})}catch{}
+ try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='granted')new notifier('Premium points added ✨',{body:score.name+' earned +'+gain+' points. Current rank: #'+score.rank})}catch{}
 }
-function enablePointNotifications(){try{if('Notification' in window&&Notification.permission==='default')void Notification.requestPermission()}catch{}}
+function enablePointNotifications(){try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='default')void notifier.requestPermission()}catch{}}
 function rankCard(score,team,position,compact=false){
  const member=team.find(user=>editorId(user)===score.id),card=document.createElement('article');card.className='rankCard '+(compact?'':'rank'+(position+1));
  const previous=rankPoints.get(score.id),gain=rankReady&&previous!==undefined?score.points-previous:0;if(gain>0)card.classList.add('rankUp')
