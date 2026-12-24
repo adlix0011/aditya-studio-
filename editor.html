@@ -832,7 +832,7 @@ change.onsubmit=async e=>{
 async function submit(e){
  e.preventDefault()
  if(working)return
- const f=e.currentTarget,fields=new FormData(f),mobile=mobileOf(fields.get('mobile')),password=fields.get('password')
+ const f=e.currentTarget,fields=new FormData(f),mobile=mobileOf(fields.get('mobile')),password=String(fields.get('password')||'').trim()
  if(!/^[6-9]\d{9}$/.test(mobile))return notice(f,'Enter a valid 10-digit Indian mobile number.')
  if(!password.trim())return notice(f,'Enter your password.')
  run(f,true)
@@ -844,7 +844,7 @@ async function submit(e){
  if(!fullName||!address||!village)return notice(f,'Enter your name, village and address.')
  if(!chosen.length||chosen.includes(''))return notice(f,'Select at least one skill and fill in Other if selected.')
  if(password.length<8)return notice(f,'Use at least 8 characters for your password.')
- if(password!==fields.get('repeat'))return notice(f,'The passwords do not match.')
+ if(password!==String(fields.get('repeat')||'').trim())return notice(f,'The passwords do not match.')
 
  notice(f,'Creating account…',true)
  await create({mobile,fullName,village,address,skills:chosen,photo:profile,password,deviceId})

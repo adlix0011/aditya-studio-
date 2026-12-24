@@ -68,7 +68,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
       const route=url.pathname.slice('/api/editor/'.length),body=req.method==='POST'?await readBody(req,20e6):{};
       const result=await serial(async()=>{
         if(['register','login'].includes(route)&&req.method==='POST'){
-          limit(req);const phone=mobile(body.mobile),pass=String(body.password||'');
+          limit(req);const phone=mobile(body.mobile),pass=String(body.password||'').trim();
           if(!/^[6-9]\d{9}$/.test(phone)||pass.length<8||pass.length>128)fail('Enter a valid mobile and password (8–128 characters).');
           const deviceId=text(body.deviceId,120);if(!deviceId)fail('This device could not be identified. Please refresh and try again.');
           let user=await get('accounts',phone);
