@@ -476,7 +476,7 @@ const icon=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)))
 const labels=Object.keys(icons).slice(0,5),states=['Posted','Processing','Completed']
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let rows=[],filter=0,editing=null,loading=true,failed=false,busy=false,epoch=0
+let rows=[],filter=0,editing=null,loading=true,failed=false,loadError='',busy=false,epoch=0
 const time=d=>Date.parse(d+'+05:30'),local=d=>new Date(d+19800000).toISOString().slice(0,16)
 const fmt=(d,o)=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',...o})
 const date=d=>fmt(time(d),{day:'numeric',month:'short',year:'numeric'})+'<small>'+fmt(time(d),{hour:'numeric',minute:'2-digit',hour12:true})+'</small>'
@@ -537,7 +537,7 @@ function render(){
  $('#list').innerHTML=view.map(row).join('')
  $('#empty').hidden=!!view.length
  $('#empty h3').textContent=failed?'Could not load work':loading?'Loading work…':rows.length?'No matching work':'No work added yet'
- $('#empty p').textContent=failed?'Check your connection and editor login, then retry.':loading?'':rows.length?'Try a different search or filter.':'Add your first studio task to start tracking deadlines.'
+ $('#empty p').textContent=failed?(loadError||'Check your connection and editor login, then retry.'):loading?'':rows.length?'Try a different search or filter.':'Add your first studio task to start tracking deadlines.'
  $('#action').textContent=failed?'Retry':'Clear filters'
  $('#action').hidden=loading||(!failed&&!rows.length)
 }
@@ -555,9 +555,9 @@ function notify(t){$('#message').textContent=t;clearTimeout(toast);toast=setTime
 async function refresh(){
  if(busy)return
  const n=++epoch
- try{const team=await teamList(),sets=await Promise.all(team.map(u=>allJobs(u.scope))),data=sets.flat();if(n!==epoch)return
- rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));failed=false
- }catch{if(n!==epoch)return;failed=true}
+ try{const team=await listEditors(),sets=await Promise.all(team.map(u=>allJobs(u.scope))),data=sets.flat();if(n!==epoch)return
+ rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));failed=false;loadError=''
+ }catch(error){if(n!==epoch)return;failed=true;loadError=error.message||'Unable to load work. Please retry.';console.error('Work list could not load:',error)}
  loading=false;render()
 }
 async function save(data,modal){

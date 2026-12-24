@@ -1,0 +1,34 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+const create=require('../editor-api.cjs');
+const html=fs.readFileSync(path.join(__dirname,'../editor.html'),'utf8');
+const refreshSource=html.slice(html.indexOf('async function refresh(){'),html.indexOf('async function save(data,modal)'));
+for(const mode of ['file','mongo'])test('Actual board refresh shows both editors posts for either session: '+mode,async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shared-work-'));
+ const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
+ const data={accounts:{a:{mobile:'a',scope:':a',version:1,verified:true},b:{mobile:'b',scope:':b',version:1,verified:true}},sessions:{},work:{':a':{items:[{id:'one',title:'First editor work',photo:'photo-a',state:'Posted'}]},':b':{items:[{id:'two',title:'Second editor work',photo:'photo-b',state:'Processing'}]}}};
+ for(const key of ['a','b'])data.sessions[hash(key)]={mobile:key,version:1,expires:Date.now()+60000};
+ fs.writeFileSync(path.join(dir,'editor-data.json'),JSON.stringify(data));
+ const mongo={collection:name=>{const rows=data[name.replace('editor_','')]||{};return {findOne:async q=>rows[q._id],find:()=>({toArray:async()=>Object.values(rows)})}}};
+ const api=create({dataDir:dir,getDb:()=>mode==='mongo'?mongo:null,mongoConfigured:()=>mode==='mongo'});
+ async function request(route,token){let status,body;await api({url:'/api/editor/'+route,method:'GET',headers:{cookie:token?'aditya_editor_session='+token:''},socket:{}},{writeHead:s=>status=s,end:s=>body=JSON.parse(s)});if(status!==200)throw Error(body.message);return body;}
+ try{
+  await assert.rejects(request('work?scope=%3Aa'),/log in/);
+  for(const token of ['a','b']){
+   const context=vm.createContext({listEditors:async()=>(await request('team',token)).team,allJobs:async scope=>(await request('work?scope='+encodeURIComponent(scope),token)).items,console,render:()=>{}});
+   vm.runInContext('let busy=false,epoch=0,rows=[],failed=false,loading=true,loadError="";'+refreshSource,context);
+   await vm.runInContext('refresh()',context);
+   assert.equal(vm.runInContext('failed',context),false);
+   assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(rows.map(r=>r.title))',context)),['First editor work','Second editor work']);
+   assert.equal(vm.runInContext('rows[1].photo',context),'photo-b');
+  }
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
+test('Refresh displays server errors and Retry recovers',async()=>{
+ let fail=true;
+ const context=vm.createContext({listEditors:async()=>{if(fail)throw Error('Editor session expired. Please log in.');return [{scope:':a'}]},allJobs:async()=>[{id:'one'}],console:{error(){}},render(){}});
+ vm.runInContext('let busy=false,epoch=0,rows=[],failed=false,loading=true,loadError="";'+refreshSource,context);
+ await vm.runInContext('refresh()',context);
+ assert.equal(vm.runInContext('loadError',context),'Editor session expired. Please log in.');
+ fail=false;await vm.runInContext('refresh()',context);
+ assert.equal(vm.runInContext('failed',context),false);assert.equal(vm.runInContext('loadError',context),'');
+});
