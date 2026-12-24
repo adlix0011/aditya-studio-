@@ -72,7 +72,8 @@ body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 
 :root[data-theme=dark] body.locked{background:radial-gradient(ellipse at 50% 25%,#272350,#101124 70%)}
 #entry{padding:clamp(18px,5vh,64px) 14px 28px;color:var(--ink,#171932)}
 #entry.register{padding-top:20px}
-#verificationView{padding:30px 18px;text-align:center}.verificationIcon{font-size:42px;margin-bottom:8px}.verificationView h1{margin:0 0 8px}
+#verificationView{padding:28px 20px;text-align:center}.verificationBrand{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:22px;color:#fff;font-size:19px;font-weight:800}.verificationBrand img{width:48px;height:48px;object-fit:contain}.verificationIcon{font-size:38px;margin-bottom:8px;color:#f4bf38}.verificationView h1{margin:0 0 8px;font-size:24px;color:#53e39a}.verificationView p{max-width:330px;margin:0 auto 20px;line-height:1.5;color:var(--mute,#aab2d0)}#verificationView button{min-width:150px}
+#verificationView .helpWhatsApp{display:block;margin:16px auto 0;color:#54e18e;font-weight:700;text-decoration:none;font-size:14px}
 .accessCard{background:var(--card,#fff);border:1px solid var(--line,#e2e4ef);width:min(100%,456px);margin:auto;border-radius:22px;box-shadow:0 15px 48px #20164a15;padding:clamp(18px,3vw,32px)}
 .register .accessCard{width:min(100%,720px);padding-block:22px}
 .switcher{display:flex;gap:4px;background:#8975df1c;padding:5px;border-radius:14px}
@@ -196,7 +197,7 @@ body.locked{background:radial-gradient(ellipse at 10% 30%,#794cff12,transparent 
 <button type="submit" class="wide primary">Create account</button>
 <p class="wide alternate">Already registered? <button type="button" id="goLogin">Login</button></p>
 </form>
-<section id="verificationView" hidden><div class="verificationIcon">✓</div><h1>Registration submitted</h1><p>Your registration has been submitted to Aditya Studio for verification. Please wait for approval before signing in.</p><button type="button" id="verificationLogin">Back to login</button></section>
+<section id="verificationView" hidden><div class="verificationBrand"><img id="verificationLogo" alt="Aditya Studio logo"><span>Aditya Studio Work</span></div><div class="verificationIcon">◷</div><h1>Registration submitted</h1><p>Your account is waiting for Aditya Studio verification. We will approve it shortly.</p><button type="button" id="verificationLogin">Back to login</button><a class="helpWhatsApp" href="https://wa.me/?text=Hello%20Aditya%20Studio%2C%20please%20help%20with%20my%20editor%20registration." target="_blank" rel="noopener">💬 WhatsApp help</a></section>
 </div><p class="localNote">Editor accounts and work are saved securely on the studio server. Separate from customer accounts.</p>
 </div><main>
 <div id="cards"></div><div class="panel"><div class="toolbar"><div class="flex workHead"><h2>Work List</h2><span id="count">0</span><button id="add" data-i="plus">Add Work</button></div><div class="tools"><label data-i="search"><input id="search" type="search" aria-label="Search work" placeholder="Search work or client"></label><select id="type" aria-label="Work type"></select><label data-i="sort"><select id="sort" aria-label="Sort by"><option>Due date</option><option>Start date</option><option>Newest</option></select></label></div></div>
@@ -672,6 +673,7 @@ function switchTo(register){
  }
 }
 el('verificationLogin').onclick=()=>switchTo(false)
+el('verificationLogo').src=document.querySelector('.studioLogo img')?.src||''
 el('loginTab').onclick=el('goLogin').onclick=()=>switchTo(false)
 el('registerTab').onclick=el('goRegister').onclick=()=>switchTo(true)
 for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{
