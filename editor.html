@@ -555,8 +555,7 @@ function notify(t){$('#message').textContent=t;clearTimeout(toast);toast=setTime
 async function refresh(){
  if(busy)return
  const n=++epoch
- try{const res=await fetch('/api/work');if(!res.ok)throw Error()
- const data=await res.json();if(n!==epoch)return
+ try{const data=(await editorRequest('work')).items;if(n!==epoch)return
  rows=data;failed=false
  }catch{if(n!==epoch)return;failed=true}
  loading=false;render()
@@ -565,9 +564,7 @@ async function save(data,modal){
  if(busy)return
  busy=true;epoch++;$('#save').disabled=true
  try{
- const res=await fetch('/api/work',{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(data)})
- if(!res.ok)throw Error(res.status===409?'This work changed. Close and reopen it to edit.':'Unable to save. Check the dates and try again.')
- const item=await res.json()
+ const result=await editorRequest('work',data),item=result.item
  rows=data.id?rows.map(r=>r.id===item.id?item:r):[item,...rows]
  loading=failed=false
  if(modal){dlg.close();reset()}
