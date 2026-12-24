@@ -387,13 +387,13 @@ function rankCard(score,team,position,compact=false){
  const identity=document.createElement('span');identity.className='rankIdentity';const name=document.createElement('strong');name.className='rankName';name.textContent=score.name;const label=document.createElement('small');label.className='rankLabel';label.textContent='Rank #'+score.rank+(score.id===myId?' · You':'');identity.append(name,label)
  const points=document.createElement('b');points.className='rankPoints';points.textContent=score.points+' pts';card.append(trophy,avatar,identity,points);return {card,gain}
 }
-function updateRankShowcase(board,team){
+function updateRankShowcase(board,team,announce=true){
  const podium=document.querySelector('#rankPodium'),rest=document.querySelector('#rankRest');if(!podium||!rest)return
  podium.replaceChildren();rest.replaceChildren();let ownGain=0,ownScore
  board.slice(0,3).forEach((score,index)=>{const out=rankCard(score,team,index);podium.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
  board.slice(3).forEach(score=>{const out=rankCard(score,team,3,true);rest.append(out.card);if(score.id===myId){ownGain=out.gain;ownScore=score}})
- if(rankReady&&ownScore&&ownGain>0)celebratePoints(ownScore,ownGain)
- rankPoints=new Map(board.map(score=>[score.id,score.points]));rankReady=true
+ if(announce&&rankReady&&ownScore&&ownGain>0)celebratePoints(ownScore,ownGain)
+ rankPoints=new Map(board.map(score=>[score.id,score.points]));if(announce)rankReady=true
  const live=document.querySelector('#rankLive');if(live)live.textContent='● Updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})
 }
 const driveUI=id=>document.getElementById(id)
@@ -616,7 +616,7 @@ function notify(t){$('#message').textContent=t;clearTimeout(toast);toast=setTime
 async function refresh(){
  if(busy)return
  const n=++epoch
- try{const team=await listEditors(),sets=await Promise.all(team.map(u=>allJobs(u.scope))),data=sets.flat();if(n!==epoch)return
+ try{const team=await listEditors();if(typeof updateRankShowcase==='function')updateRankShowcase(totals(team,[]),team,false);const sets=await Promise.all(team.map(async u=>{try{return await allJobs(u.scope)}catch{return []}})),data=sets.flat();if(n!==epoch)return
  rows=data.filter((row,index,list)=>row?.id&&!list.slice(0,index).some(x=>x.id===row.id));if(typeof updateRankShowcase==='function')updateRankShowcase(totals(team,sets),team);failed=false;loadError=''
  }catch(error){if(n!==epoch)return;failed=true;loadError=error.message||'Unable to load work. Please retry.';console.error('Work list could not load:',error)}
  loading=false;render()
@@ -822,7 +822,7 @@ async function showScores(){
  const version=++boardVersion
  try{
  const team=await teamList()
- const lists=await Promise.all(team.map(u=>allJobs(u.scope)))
+ const lists=await Promise.all(team.map(async u=>{try{return await allJobs(u.scope)}catch{return []}}))
  if(version!==boardVersion)return
  attendanceUser=team.find(u=>editorId(u)===myId)
  drawMonth()
