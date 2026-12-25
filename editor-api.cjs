@@ -200,7 +200,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
           let updated={...user,...attendance(user,now)};
           if(req.method==='POST'&&!days.includes(today)){
-            if(hour>=18){await put('accounts',user.mobile,updated);fail('Attendance closes at 6:00 PM IST. Today is marked absent (-5 points).');}
+            if(hour>=18){await put('accounts',user.mobile,updated);fail('Attendance closes at 6:00 PM IST. Today is marked absent (-15 points).');}
             days.push(today);
             updated={...updated,presentDays:days,attendanceEntries:{...updated.attendanceEntries,[today]:{status:'present',points:hour>=12?6:10,markedAt:new Date(now).toISOString()}}};
           }

@@ -10,11 +10,11 @@ function attendance(user,now=Date.now()){
  if(user.verified===true){
   for(let date=start;date<=day;date=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10)){
    if(present.has(date)||date===day&&hour<18)continue;
-   entries[date]={status:'absent',points:-5};
+   entries[date]={status:'absent',points:-15};
   }
  }
  const absentDays=Object.keys(entries).filter(date=>entries[date].status==='absent'&&!present.has(date)).sort();
- const attendancePoints=[...present].reduce((sum,date)=>sum+(entries[date]?.status==='present'?entries[date].points:10),0)-5*absentDays.length;
+ const attendancePoints=[...present].reduce((sum,date)=>sum+(entries[date]?.status==='present'?entries[date].points:10),0)-15*absentDays.length;
  return {attendanceEntries:entries,absentDays,attendancePoints};
 }
 module.exports={clock,attendance};

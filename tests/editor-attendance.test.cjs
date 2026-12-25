@@ -10,9 +10,9 @@ test('IST noon and closing boundaries',()=>{
 });
 test('Yesterday backfill and 6 PM absence are applied once',()=>{
  const before=attendance(user,at('17:59:59'));
- assert.deepEqual(before.absentDays,['2026-12-24']);assert.equal(before.attendancePoints,-5);
+ assert.deepEqual(before.absentDays,['2026-12-24']);assert.equal(before.attendancePoints,-15);
  const after=attendance({...user,...before},at('18:00:00'));
- assert.deepEqual(after.absentDays,['2026-12-24','2026-12-25']);assert.equal(after.attendancePoints,-10);
+ assert.deepEqual(after.absentDays,['2026-12-24','2026-12-25']);assert.equal(after.attendancePoints,-30);
  assert.deepEqual(attendance({...user,...after},at('19:00:00')),after);
 });
 test('Late present gets 6, legacy present keeps 10, no pre-registration penalty',()=>{
