@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const scrypt=promisify(crypto.scrypt);
-const {clock:attendanceClock,attendance}=require('./editor-attendance.cjs');
+const {clock:attendanceClock,attendance,presentAward}=require('./editor-attendance.cjs');
 module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,isAdminAuthed=()=>false}){
   const file=path.join(dataDir,'editor-data.json');
   let queue=Promise.resolve();
@@ -201,8 +201,9 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           let updated={...user,...attendance(user,now)};
           if(req.method==='POST'&&!days.includes(today)){
             if(hour>=18){await put('accounts',user.mobile,updated);fail('Attendance closes at 6:00 PM IST. Today is marked absent (-15 points).');}
+            const points=presentAward(await list('accounts'),now);
             days.push(today);
-            updated={...updated,presentDays:days,attendanceEntries:{...updated.attendanceEntries,[today]:{status:'present',points:hour>=12?6:10,markedAt:new Date(now).toISOString()}}};
+            updated={...updated,presentDays:days,attendanceEntries:{...updated.attendanceEntries,[today]:{status:'present',points,firstPresent:points===15,markedAt:new Date(now).toISOString()}}};
           }
           updated={...updated,...attendance(updated,now)};
           await put('accounts',user.mobile,updated);

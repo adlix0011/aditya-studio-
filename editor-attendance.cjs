@@ -17,4 +17,9 @@ function attendance(user,now=Date.now()){
  const attendancePoints=[...present].reduce((sum,date)=>sum+(entries[date]?.status==='present'?entries[date].points:10),0)-15*absentDays.length;
  return {attendanceEntries:entries,absentDays,attendancePoints};
 }
-module.exports={clock,attendance};
+function presentAward(accounts,now=Date.now()){
+ const {day,hour}=clock(now);
+ if(hour>=18)return 0;
+ return accounts.some(user=>(user.presentDays||[]).includes(day))?(hour>=12?6:10):15;
+}
+module.exports={clock,attendance,presentAward};

@@ -1,5 +1,17 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {clock,attendance}=require('../editor-attendance.cjs');
+const {presentAward}=require('../editor-attendance.cjs');
+test('Only first daily attendance earns 15, others earn 10 or 6 before closing',()=>{
+ const now=time=>Date.parse('2026-12-26T'+time+'+05:30');
+ const accounts=[{presentDays:['2026-12-25']}];
+ assert.equal(presentAward(accounts,now('09:00:00')),15);
+ accounts[0].presentDays.push('2026-12-26');
+ assert.equal(presentAward(accounts,now('11:59:59')),10);
+ assert.equal(presentAward(accounts,now('12:00:00')),6);
+ assert.equal(presentAward(accounts,now('17:59:59')),6);
+ assert.equal(presentAward(accounts,now('18:00:00')),0);
+ assert.equal(presentAward([],now('12:30:00')),15);
+});
 const at=time=>Date.parse('2026-12-25T'+time+'+05:30');
 const user={verified:true,createdAt:'2026-12-24T04:00:00Z',attendanceStart:'2026-12-24',presentDays:[]};
 test('IST noon and closing boundaries',()=>{

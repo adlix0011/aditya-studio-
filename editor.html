@@ -869,7 +869,7 @@ function drawMonth(){
  cell.setAttribute('aria-label',cell.title)
  grid.append(cell)
  })
- el('attHelp').textContent='Monthly attendance • IST • Before 12 PM: +10 · 12–6 PM: +6 · Absent at 6 PM: −15 (IST).'
+ el('attHelp').textContent='Monthly attendance • IST • First present: +15 · Others before 12 PM: +10 · 12–6 PM: +6 · Absent at 6 PM: −15 (IST).'
 }
 function stepMonth(delta){
  if(!attendanceUser)return
@@ -883,7 +883,8 @@ function scoreLine(target,name,value,mine=false){
  line.className='scoreLine'+(mine?' mine':'')
  label.textContent=name;points.textContent=value+' pts';line.append(label,points);el(target).append(line)
 }
-scoreLine('rulesList','Present before 12 PM IST',10)
+scoreLine('rulesList','First attendance of the day',15)
+scoreLine('rulesList','Others before 12 PM IST',10)
 scoreLine('rulesList','Present 12 PM–6 PM IST',6)
 scoreLine('rulesList','Absent at 6 PM IST',-15)
 awardRules.forEach((value,name)=>scoreLine('rulesList',name,value))
