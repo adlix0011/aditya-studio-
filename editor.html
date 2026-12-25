@@ -319,7 +319,7 @@ function assigned(r,team){
 }
 function istDate(ms=Date.now()){return new Date(ms+19800000).toISOString().slice(0,10)}
 function totals(team,lists){
- const seen=new Set(),result=team.map(user=>({id:editorId(user),name:user.fullName,createdAt:user.createdAt||'',attendance:10*new Set(user.presentDays||[]).size,work:0,jobs:0}))
+ const seen=new Set(),result=team.map(user=>({id:editorId(user),name:user.fullName,createdAt:user.createdAt||'',attendance:Number.isFinite(user.attendancePoints)?user.attendancePoints:10*new Set(user.presentDays||[]).size,work:0,jobs:0}))
  for(const list of lists)for(const job of list){
  if(job.state!=='Completed'||seen.has(job.id))continue
  const editor=assigned(job,team),points=awardRules.get(jobType(job.kind))
@@ -339,12 +339,12 @@ function totals(team,lists){
  return result
 }
 function enablePointNotifications(){try{const notifier=typeof window!=='undefined'?window.Notification:null;if(notifier&&notifier.permission==='default')void notifier.requestPermission()}catch{}}
-function monthDays(start,presentDays,month,today){
+function monthDays(start,presentDays,month,today,absentDays=[]){
  const days=new Set(presentDays),first=month+'-01',d=new Date(first+'T00:00:00Z')
  const daysInMonth=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
  return Array.from({length:daysInMonth},(_,i)=>{
  const date=month+'-'+String(i+1).padStart(2,'0')
- return {date,state:date<start||date>today?'neutral':days.has(date)?'present':date<today?'absent':'neutral'}
+ return {date,state:date<start||date>today?'neutral':days.has(date)?'present':date<today||absentDays.includes(date)?'absent':'neutral'}
  })
 }
 async function editorRequest(route,body){
@@ -828,7 +828,7 @@ async function refreshPresence(){
  title.textContent='Checking Studio Wi-Fi...';text.textContent='Attendance is available only inside Aditya Studio.'
  try{
   const data=await presenceRequest();await syncPresence(data.days||[])
-  if(data.present){gate.hidden=true;await showScores();return}
+  if(data.present||data.closed){gate.hidden=true;await showScores();return}
   gate.hidden=false;title.textContent='You are inside Aditya Studio';text.textContent='Studio Wi-Fi verified. Tap below to mark today’s attendance.';button.disabled=false
  }catch(error){gate.hidden=true;gate.classList.add('offline');button.disabled=true}
 }
@@ -843,7 +843,7 @@ function drawMonth(){
  el('attMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})
  el('monthBack').disabled=monthKey<=start.slice(0,7)
  el('monthNext').disabled=monthKey>=today.slice(0,7)
- const days=monthDays(start,attendanceUser.presentDays||[],monthKey,today)
+ const days=monthDays(start,attendanceUser.presentDays||[],monthKey,today,attendanceUser.absentDays||[])
  el('nPresent').textContent=days.filter(d=>d.state==='present').length
  el('nAbsent').textContent=days.filter(d=>d.state==='absent').length
  const grid=el('dateGrid')
@@ -860,7 +860,7 @@ function drawMonth(){
  cell.setAttribute('aria-label',cell.title)
  grid.append(cell)
  })
- el('attHelp').textContent='Monthly attendance • IST • Studio Wi-Fi पर Present button दबाने से हर दिन 10 points मिलेंगे.'
+ el('attHelp').textContent='Monthly attendance • IST • Before 12 PM: +10 · 12–6 PM: +6 · Absent at 6 PM: −5 (IST).'
 }
 function stepMonth(delta){
  if(!attendanceUser)return
@@ -874,7 +874,9 @@ function scoreLine(target,name,value,mine=false){
  line.className='scoreLine'+(mine?' mine':'')
  label.textContent=name;points.textContent=value+' pts';line.append(label,points);el(target).append(line)
 }
-scoreLine('rulesList','Present day',10)
+scoreLine('rulesList','Present before 12 PM IST',10)
+scoreLine('rulesList','Present 12 PM–6 PM IST',6)
+scoreLine('rulesList','Absent at 6 PM IST',-5)
 awardRules.forEach((value,name)=>scoreLine('rulesList',name,value))
 async function showScores(){
  const version=++boardVersion

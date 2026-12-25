@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const scrypt=promisify(crypto.scrypt);
+const {clock:attendanceClock,attendance}=require('./editor-attendance.cjs');
 module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,isAdminAuthed=()=>false}){
   const file=path.join(dataDir,'editor-data.json');
   let queue=Promise.resolve();
@@ -10,7 +11,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   function db(){const value=getDb();if(mongoConfigured()&&!value)fail('Editor database connecting. Please retry shortly.',503);return value;}
   function local(){try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){if(e.code==='ENOENT')return {};throw e;}}
   async function get(kind,id){const mongo=db();return mongo?await mongo.collection('editor_'+kind).findOne({_id:id}):local()[kind]?.[id];}
-  async function list(kind){const mongo=db();return mongo?await mongo.collection('editor_'+kind).find({}).toArray():Object.values(local()[kind]||{});}
+  async function list(kind){const mongo=db();const rows=mongo?await mongo.collection('editor_'+kind).find({}).toArray():Object.values(local()[kind]||{});if(kind==='accounts')for(const user of rows){const info=attendance(user);if(JSON.stringify(user.attendanceEntries||{})!==JSON.stringify(info.attendanceEntries))await put('accounts',user.mobile,{...user,...info});Object.assign(user,info);}return rows;}
   async function put(kind,id,value){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).replaceOne({_id:id},{...value,_id:id},{upsert:true});return;}
     const data=local();data[kind]??={};data[kind][id]=value;const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);
   }
@@ -51,8 +52,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           const result=await serial(async()=>{
             const rows=await list('accounts'),accounts=[],posts=[];
             for(const x of rows){
-              const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=10*new Set(presentDays).size,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);
-              accounts.push({scope:x.scope||'',mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal});
+              const jobs=(await get('work',x.scope))?.items||[],presentDays=Array.isArray(x.presentDays)?x.presentDays:[],attendancePoints=x.attendancePoints,workPointsTotal=jobs.reduce((sum,j)=>sum+(j.state==='Completed'?(workPoints.get(j.kind)||0):0),0);
+              accounts.push({scope:x.scope||'',mobile:x.mobile,fullName:x.fullName,address:x.address||'',village:x.village||'',skills:Array.isArray(x.skills)?x.skills:[],photo:x.photo||'',createdAt:x.createdAt,verified:x.verified===true,verifiedAt:x.verifiedAt||null,attendanceStart:x.attendanceStart||null,presentDays,absentDays:x.absentDays,attendanceEntries:x.attendanceEntries,deviceLinked:!!x.deviceId,registeredIp:x.registeredIp||'',lastLoginIp:x.lastLoginIp||'',lastLoginAt:x.lastLoginAt||null,attendancePoints,workPoints:workPointsTotal,points:attendancePoints+workPointsTotal});
               for(const job of jobs)posts.push({id:job.id,ownerScope:x.scope,ownerMobile:x.mobile,ownerName:x.fullName,title:job.title||'',client:job.client||'',kind:job.kind||'',state:job.state||'',editor:job.editor||'',editorId:job.editorId||'',start:job.start||'',due:job.due||'',notes:job.notes||'',rawPath:job.rawPath||'',editPath:job.editPath||'',photo:job.photo||'',rev:Number(job.rev)||1,updatedAt:job.updatedAt||''});
             }
             return {accounts,posts};
@@ -151,7 +152,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
         const user=await session(req);
         if(route==='me'&&req.method==='GET')return {ok:true,user:clean(user)};
-        if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo,createdAt})=>({fullName,scope,presentDays,attendanceStart,photo:photo||'',createdAt:createdAt||''}))};
+        if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo,createdAt,attendancePoints,absentDays,attendanceEntries})=>({fullName,scope,presentDays,attendanceStart,attendancePoints,absentDays,attendanceEntries,photo:photo||'',createdAt:createdAt||''}))};
         if(route==='password'&&req.method==='POST'){
           const next=String(body.newPassword||'');if(next.length<8||next.length>128)fail('Use 8–128 characters.');if(!await matches(String(body.oldPassword||''),user))fail('wrong');if(next===body.oldPassword)fail('same');
           const salt=crypto.randomBytes(16).toString('hex');const updated={...user,salt,passwordHash:await passwordHash(next,salt),version:user.version+1};await put('accounts',user.mobile,updated);await startSession(req,res,updated);return {ok:true};
@@ -195,13 +196,17 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         }
         if(route==='attendance'){
           if(!studioWifi(req))fail('Attendance is available only on the studio Wi‑Fi.',403);
-          const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+          const now=Date.now(),{day:today,hour}=attendanceClock(now);
           const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
+          let updated={...user,...attendance(user,now)};
           if(req.method==='POST'&&!days.includes(today)){
+            if(hour>=18){await put('accounts',user.mobile,updated);fail('Attendance closes at 6:00 PM IST. Today is marked absent (-5 points).');}
             days.push(today);
-            await put('accounts',user.mobile,{...user,presentDays:days});
+            updated={...updated,presentDays:days,attendanceEntries:{...updated.attendanceEntries,[today]:{status:'present',points:hour>=12?6:10,markedAt:new Date(now).toISOString()}}};
           }
-          return {ok:true,present:days.includes(today),days};
+          updated={...updated,...attendance(updated,now)};
+          await put('accounts',user.mobile,updated);
+          return {ok:true,present:days.includes(today),days,closed:hour>=18,...attendance(updated,now)};
         }
         fail('Editor endpoint not found.',404);
       });
