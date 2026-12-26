@@ -27,5 +27,7 @@ test('Admin can update post details without re-uploading a legacy photo',async()
   const data=JSON.parse(fs.readFileSync(path.join(dir,'editor-data.json')));data.work={[account.scope]:{items:[{id:'legacy-post',rev:1,title:'Old title',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',kind:'Photo Design',client:'Old client',photo:'https://legacy.example/post.jpg'}]}};fs.writeFileSync(path.join(dir,'editor-data.json'),JSON.stringify(data));
   const updated=await call('/admin/editor-accounts/work-update',{id:'legacy-post',title:'New title',client:'New client',kind:'Photo Design',start:'2026-12-24T10:00',due:'2026-12-31T10:00',state:'Posted',editorId:''});
   assert.equal(updated.status,200);assert.equal(updated.result.item.title,'New title');assert.equal(updated.result.item.photo,'https://legacy.example/post.jpg');
+  for(const [start,due] of [['',''],['2026-12-24T10:00',''],['','2026-12-31T10:00']]){const optional=await call('/admin/editor-accounts/work-update',{id:'legacy-post',title:'No deadline',start,due,state:'Posted',editorId:''});assert.equal(optional.status,200);assert.equal(optional.result.item.start,start);assert.equal(optional.result.item.due,due);}
+  for(const [start,due] of [['invalid',''],['','invalid'],['2026-12-31T10:00','2026-12-24T10:00']])assert.equal((await call('/admin/editor-accounts/work-update',{id:'legacy-post',title:'Bad dates',start,due,state:'Posted',editorId:''})).status,400);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });

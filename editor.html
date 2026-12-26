@@ -414,7 +414,7 @@ body.sessionPending::after{content:'Loading workspace…';display:block;margin:7
 <dialog id="workDialog" aria-labelledby="dialogtitle"><form><div class="wide flex ends"><h2 id="dialogtitle"></h2><button type="button" class="cancel" aria-label="Close" data-i="close"></button></div>
 <div class="upload wide"><img id="thumb" alt="Work preview" hidden><label><span id="imageHint">Add photo</span><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" hidden id="removePhoto">Remove</button><small>JPG, PNG or WebP · Preview up to 600 px</small></div><label class="wide">Work title *<input name="title" required maxlength="140" placeholder="e.g. Wedding film edit" autofocus></label>
 <label>Work type<select name="kind" required></select><small id="kindHint"></small></label><label>Client name<input name="client" maxlength="120" placeholder="Optional"></label>
-<label>Start date & time (IST) *<input type="datetime-local" required name="start"></label><label>Due date & time (IST) *<input type="datetime-local" required name="due"></label>
+<label>Start date & time (IST)<select data-date-mode="start" aria-label="Start date option"><option value="set">Set date & time</option><option value="none">Not set</option></select><input type="datetime-local" name="start"></label><label>Due date & time (IST)<select data-date-mode="due" aria-label="Due date option"><option value="set">Set date & time</option><option value="none">Not set</option></select><input type="datetime-local" name="due"></label>
 <label class="wide">Work details<textarea name="notes" rows="2" maxlength="4000" placeholder="Frame size, editing instructions, delivery notes…"></textarea></label>
 <div id="paths" class="wide"></div><label>Editor name<select name="editorId"></select></label><label>Status<select name="state"></select></label><div id="error" class="wide" role="alert"></div><div class="wide flex ends"><button class="cancel" type="button">Cancel</button><button id="save">Save work</button></div></form></dialog><dialog id="admissionsDialog" aria-labelledby="admissionsTitle"><div class="activityHeading"><h2 id="admissionsTitle">New Member Register</h2><button type="button" id="admissionsClose">Close</button></div><input id="admissionsSearch" placeholder="Search name, mobile or course" aria-label="Search registrations"><button type="button" id="admissionsRefresh">Refresh</button><p id="admissionsNotice" role="status"></p><div id="admissionsList"></div></dialog><dialog id="activityDialog" aria-labelledby="activityTitle"><div class="activityHeading"><h2 id="activityTitle">Activity Log</h2><button type="button" id="activityClose">Close</button></div><p id="activityNotice"></p><div id="activityItems"></div></dialog><dialog id="zoom" aria-label="Work photo"><button id="zoomClose">Close</button><img alt="Work photo"></dialog><dialog id="profilePanel" aria-labelledby="memberName">
 <div class="profileCover"><span>My profile</span><button type="button" id="profileClose" aria-label="Close profile">×</button></div>
@@ -696,7 +696,7 @@ document.querySelector('#restore').onclick=()=>document.querySelector('#file').c
 document.querySelector('#file').onchange=async e=>{
  try{
  const items=JSON.parse(await e.target.files[0].text())
- if(!Array.isArray(items)||!items.every(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&Number.isInteger(r.rev)&&(!r.photo||photoOK(r.photo))&&[r.editor,r.rawPath,r.editPath].every(x=>x==null||typeof x==="string")&&states.includes(r.state)&&['title','kind','client','notes','start','due'].every(k=>typeof r[k]==='string')&&time(r.start)<=time(r.due)))throw Error()
+ if(!Array.isArray(items)||!items.every(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&Number.isInteger(r.rev)&&(!r.photo||photoOK(r.photo))&&[r.editor,r.rawPath,r.editPath].every(x=>x==null||typeof x==="string")&&states.includes(r.state)&&['title','kind','client','notes','start','due'].every(k=>typeof r[k]==='string')&&(!r.start||Number.isFinite(time(r.start)))&&(!r.due||Number.isFinite(time(r.due)))&&(!r.start||!r.due||time(r.start)<=time(r.due))))throw Error()
  if(confirm('Replace current list with '+items.length+' backed-up tasks?')){
  const old=await read();if(old.length)await snapshot(old);await writeAll(items);await snapshot(items);await refresh();reset();notify('Backup restored')
  }
@@ -721,12 +721,13 @@ document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegi
 const labels=Object.keys(icons).slice(0,5),states=['Posted','Processing','Completed']
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let rows=[],filter=0,editing=null,loading=true,failed=false,loadError='',busy=false,epoch=0
-const time=d=>Date.parse(d+'+05:30'),local=d=>new Date(d+19800000).toISOString().slice(0,16)
+const time=d=>d?Date.parse(d+'+05:30'):Infinity,local=d=>new Date(d+19800000).toISOString().slice(0,16)
 const fmt=(d,o)=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',...o})
-const date=d=>fmt(time(d),{day:'numeric',month:'short',year:'numeric'})+'<small>'+fmt(time(d),{hour:'numeric',minute:'2-digit',hour12:true})+'</small>'
+const date=d=>!d?'Not set':fmt(time(d),{day:'numeric',month:'short',year:'numeric'})+'<small>'+fmt(time(d),{hour:'numeric',minute:'2-digit',hour12:true})+'</small>'
 const level=r=>r.state==='Completed'?4:time(r.due)<=Date.now()?3:r.state==='Processing'?2:1
 function countdown(r){
  if(level(r)===4)return 'Finished'
+ if(!r.due)return 'Not set'
  const t=Math.floor(Math.abs(time(r.due)-Date.now())/1000)
  const pad=n=>String(n).padStart(2,'0')
  return (t>=86400?Math.floor(t/86400)+'d ':'')+pad(Math.floor(t/3600)%24)+':'+pad(Math.floor(t/60)%60)+':'+pad(t%60)+(level(r)===3?' late':' left')
@@ -786,6 +787,7 @@ function render(){
  $('#action').hidden=loading||(!failed&&!rows.length)
 }
 function reset(){filter=0;$('#type').selectedIndex=0;$('#search').value='';render()}
+for(const mode of form.querySelectorAll('[data-date-mode]'))mode.onchange=()=>{const field=form.elements[mode.dataset.dateMode];field.disabled=mode.value==='none';if(field.disabled)field.value='';};
 function openWork(r,readOnly=false){
  dlg.classList.toggle('viewOnly',readOnly);
  form.querySelectorAll('.viewValue').forEach(node=>node.remove());
@@ -797,7 +799,8 @@ function openWork(r,readOnly=false){
  $('#save').textContent=r?'Save changes':'Save work'
  const data=r||{start:local(Date.now()),due:local(Date.now()+86400000)}
  for(const k of ['title','client','start','due','notes','rawPath','editPath','state'].filter(k=>k in data))if(form.elements.namedItem(k))form.elements.namedItem(k).value=data[k]
- if(readOnly){for(const field of form.querySelectorAll('input:not([type=file]),select,textarea')){const value=document.createElement('div');value.className='viewValue';value.textContent=field.tagName==='SELECT'?(field.selectedOptions[0]?.textContent||'—'):(field.value||'—');if(field.type==='datetime-local')value.textContent=(field.value||'—').replace('T',' · ')+' IST';if(field.name==='editorId'){
+ for(const mode of form.querySelectorAll('[data-date-mode]')){const field=form.elements[mode.dataset.dateMode];mode.value=field.value?'set':'none';mode.hidden=readOnly;field.disabled=readOnly||mode.value==='none';}
+ if(readOnly){for(const field of form.querySelectorAll('input:not([type=file]),select:not([data-date-mode]),textarea')){const value=document.createElement('div');value.className='viewValue';value.textContent=field.tagName==='SELECT'?(field.selectedOptions[0]?.textContent||'—'):(field.value||'—');if(field.type==='datetime-local')value.textContent=field.value?field.value.replace('T',' · ')+' IST':'Not set';if(field.name==='editorId'){
  const member=editors.find(user=>editorId(user)===field.value),name=member?.fullName||r?.editor||value.textContent;
  value.classList.add('viewEditor');value.textContent='';
  const portrait=document.createElement('span');portrait.className='viewEditorPhoto';
@@ -830,11 +833,11 @@ async function save(data,modal){
 }
 form.onsubmit=e=>{
  e.preventDefault()
- const d=Object.fromEntries(new FormData(form));d.title=d.title.trim()
+ const d=Object.fromEntries(new FormData(form));d.title=d.title.trim();d.start=d.start||'';d.due=d.due||''
  const editor=editors.find(u=>editorId(u)===d.editorId)
  if(d.state==='Completed'&&!editor){$('#error').textContent='Select a registered editor to complete this work.';return}
  d.editor=editor?.fullName||(d.editorId==='unlinked'?editing?.editor:'')||'';d.editorId=editor?editorId(editor):''
- if(!d.title||d.start>d.due){$('#error').textContent=!d.title?'Enter a work title.':'Due time must be on or after the start.';return}
+ if(!d.title||(d.start&&d.due&&d.start>d.due)){$('#error').textContent=!d.title?'Enter a work title.':'Due time must be on or after the start.';return}
  if(!busy&&!$("#save").disabled)save({...editing,...d,photo},true)
 }
 $('#add').onclick=()=>openWork()

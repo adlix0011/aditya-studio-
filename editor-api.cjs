@@ -42,7 +42,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   function studioWifi(req){const allowed=String(process.env.STUDIO_WIFI_IPS||'').split(',').map(x=>x.trim()).filter(Boolean);return allowed.length>0&&allowed.includes(requestIp(req));}
   function work(input,old,team){
     const title=text(input.title,300),start=text(input.start,40),due=text(input.due,40),state=text(input.state,30);
-    if(!title||!Number.isFinite(Date.parse(start))||!Number.isFinite(Date.parse(due))||Date.parse(start)>Date.parse(due)||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
+    if(!title||(start&&!Number.isFinite(Date.parse(start)))||(due&&!Number.isFinite(Date.parse(due)))||(start&&due&&Date.parse(start)>Date.parse(due))||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
     const selected=team.find(x=>(x.scope||'')===input.editorId);
     if(state==='Completed'&&!selected)fail('Choose a registered editor.');
     return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorId:selected?.scope||'',editor:selected?.fullName||'',updatedAt:new Date().toISOString()};
