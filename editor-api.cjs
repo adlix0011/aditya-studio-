@@ -166,6 +166,16 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           const next=String(body.newPassword||'');if(next.length<8||next.length>128)fail('Use 8–128 characters.');if(!await matches(String(body.oldPassword||''),user))fail('wrong');if(next===body.oldPassword)fail('same');
           const salt=crypto.randomBytes(16).toString('hex');const updated={...user,salt,passwordHash:await passwordHash(next,salt),version:user.version+1};await put('accounts',user.mobile,updated);await startSession(req,res,updated);return {ok:true};
         }
+        if(route==='skills'&&req.method==='POST'){
+          const month=attendanceClock().day.slice(0,7);
+          if(user.skillsUpdatedMonth===month)fail('Skills can be changed once per calendar month. Please try next month.',409);
+          if(!Array.isArray(body.skills)||body.skills.length>20)fail('Choose between 1 and 20 skills.');
+          const selected=[...new Set(body.skills.map(value=>text(value,100)).filter(Boolean))];
+          if(!selected.length)fail('Choose at least one skill.');
+          if(JSON.stringify([...selected].sort())===JSON.stringify([...(user.skills||[])].sort()))return {ok:true,user:clean(user)};
+          const updated={...user,skills:selected,skillsUpdatedMonth:month,skillsUpdatedAt:new Date().toISOString()};
+          await put('accounts',user.mobile,updated);return {ok:true,user:clean(updated)};
+        }
         if(route==='profile-photo'&&req.method==='POST'){
           const updated={...user,photo:photo(body.photo)};
           await put('accounts',user.mobile,updated);
