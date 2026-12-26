@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const create=require('../editor-api.cjs');
 for(const mode of ['file','mongo'])test('Admin lists and verifies the registration storage: '+mode,async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'editor-admin-')),records=new Map();
- const mongo={collection:()=>({find:()=>({toArray:async()=>[...records.values()]}),findOne:async q=>records.get(q._id),replaceOne:async(q,v)=>records.set(q._id,v)})};
+ const collections=new Map();const mongo={collection:name=>{if(!collections.has(name))collections.set(name,new Map());const records=collections.get(name);return {find:()=>({toArray:async()=>[...records.values()]}),findOne:async q=>records.get(q._id),replaceOne:async(q,v)=>records.set(q._id,v)}}};
  const api=create({dataDir:dir,getDb:()=>mode==='mongo'?mongo:null,mongoConfigured:()=>mode==='mongo',isAdminAuthed:req=>req.headers.admin==='yes',readBody:async req=>req.body});
  async function call(url,body,admin=true){let status,result;const req={url,method:body?'POST':'GET',body,headers:{host:'localhost','content-type':'application/json',admin:admin?'yes':''},socket:{remoteAddress:'127.0.0.1'}};const res={writeHead:s=>status=s,setHeader:()=>{},end:data=>result=JSON.parse(data)};await api(req,res);return {status,result}}
  try{const mobile='9876543210';assert.equal((await call('/api/editor/register',{mobile,password:'test-password',deviceId:'test',fullName:'Test Editor',village:'Studio town',address:'Test address',skills:['Editing']})).status,200);

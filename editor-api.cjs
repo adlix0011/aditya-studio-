@@ -2,20 +2,28 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const scrypt=promisify(crypto.scrypt);
+const activityChanges=require('./editor-activity.cjs');
 const {clock:attendanceClock,attendance,presentAward}=require('./editor-attendance.cjs');
 module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,isAdminAuthed=()=>false}){
   const file=path.join(dataDir,'editor-data.json');
-  let queue=Promise.resolve();
-  const serial=fn=>{const job=queue.then(fn,fn);queue=job.catch(()=>{});return job;};
+  let queue=Promise.resolve(),actor='Studio admin';
+  const serial=fn=>{const run=async()=>{actor='Studio admin';return fn()};const job=queue.then(run,run);queue=job.catch(()=>{});return job;};
   function fail(message,status=400){const e=Error(message);e.status=status;throw e;}
   function db(){const value=getDb();if(mongoConfigured()&&!value)fail('Editor database connecting. Please retry shortly.',503);return value;}
   function local(){try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){if(e.code==='ENOENT')return {};throw e;}}
   async function get(kind,id){const mongo=db();return mongo?await mongo.collection('editor_'+kind).findOne({_id:id}):local()[kind]?.[id];}
   async function list(kind){const mongo=db();const rows=mongo?await mongo.collection('editor_'+kind).find({}).toArray():Object.values(local()[kind]||{});if(kind==='accounts')for(const user of rows){const info=attendance(user);if(JSON.stringify(user.attendanceEntries||{})!==JSON.stringify(info.attendanceEntries))await put('accounts',user.mobile,{...user,...info});Object.assign(user,info);}return rows;}
-  async function put(kind,id,value){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).replaceOne({_id:id},{...value,_id:id},{upsert:true});return;}
+  async function rawPut(kind,id,value){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).replaceOne({_id:id},{...value,_id:id},{upsert:true});return;}
     const data=local();data[kind]??={};data[kind][id]=value;const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);
   }
-  async function remove(kind,id){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).deleteOne({_id:id});return;}const data=local();if(data[kind])delete data[kind][id];const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);}
+  async function rawRemove(kind,id){const mongo=db();if(mongo){await mongo.collection('editor_'+kind).deleteOne({_id:id});return;}const data=local();if(data[kind])delete data[kind][id];const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data));fs.renameSync(tmp,file);}
+  async function recordChanges(kind,before,after,id){
+    for(const event of activityChanges(kind,before,after,id)){
+      const key=crypto.randomUUID();await rawPut('activity',key,{id:key,at:new Date().toISOString(),actor:event.type==='attendance'&&event.message.includes(': absent')?'Attendance system':actor,...event});
+    }
+  }
+  async function put(kind,id,value){const before=['accounts','work'].includes(kind)?await get(kind,id):null;await rawPut(kind,id,value);await recordChanges(kind,before,value,id);}
+  async function remove(kind,id){const before=['accounts','work'].includes(kind)?await get(kind,id):null;await rawRemove(kind,id);await recordChanges(kind,before,null,id);}
   const clean=user=>{const {passwordHash,salt,version,_id,...safe}=user;return safe;};
   const text=(v,max)=>String(v||'').trim().slice(0,max);
   const mobile=v=>text(v,30).replace(/[\s()-]/g,'').replace(/^(?:\+91|91|0)(?=\d{10}$)/,'');
@@ -139,7 +147,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             const fullName=text(body.fullName,100),address=text(body.address,500),village=text(body.village,100),skills=Array.isArray(body.skills)?body.skills.map(x=>text(x,100)).filter(Boolean).slice(0,20):[];
             if(!fullName||!address||!village||!skills.length)fail('Name, village, address and skills are required.');
             const salt=crypto.randomBytes(16).toString('hex');user={mobile:phone,fullName,address,village,skills,photo:photo(body.photo),deviceId,registeredIp:requestIp(req),verified:false,scope:':'+crypto.randomUUID(),attendanceStart:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),presentDays:[],salt,passwordHash:await passwordHash(pass,salt),version:1,createdAt:new Date().toISOString()};
-            await put('accounts',phone,user);return {ok:true,user:clean(user)};
+            actor=fullName;await put('accounts',phone,user);return {ok:true,user:clean(user)};
           }
           if(user.verified!==true)fail('Your registration is waiting for Aditya Studio verification.',403);
           if(!await matches(pass,user))fail('Mobile number or password is incorrect.',401);
@@ -150,7 +158,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           await startSession(req,res,user);return {ok:true,user:clean(user)};
         }
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
-        const user=await session(req);
+        const user=await session(req);actor=user.fullName||'Editor';
+        if(route==='activity'&&req.method==='GET'){const team=await list('accounts');const mine=url.searchParams.get('mine')==='1';const events=(await list('activity')).filter(e=>e.id&&e.at&&(!mine||e.pointChanges?.some(c=>c.scope===user.scope))).sort((a,b)=>b.at.localeCompare(a.at));return {ok:true,events:events.slice(0,200).map(event=>({...event,pointChanges:(event.pointChanges||[]).map(change=>({...change,name:team.find(member=>member.scope===change.scope)?.fullName||'Editor'}))}))};}
         if(route==='me'&&req.method==='GET')return {ok:true,user:clean(user)};
         if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo,createdAt,attendancePoints,absentDays,attendanceEntries})=>({fullName,scope,presentDays,attendanceStart,attendancePoints,absentDays,attendanceEntries,photo:photo||'',createdAt:createdAt||''}))};
         if(route==='password'&&req.method==='POST'){
