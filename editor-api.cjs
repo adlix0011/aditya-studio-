@@ -160,6 +160,12 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
         const user=await session(req);actor=user.fullName||'Editor';
         if(route==='activity'&&req.method==='GET'){const team=await list('accounts');const mine=url.searchParams.get('mine')==='1';const events=(await list('activity')).filter(e=>e.id&&e.at&&(!mine||e.pointChanges?.some(c=>c.scope===user.scope))).sort((a,b)=>b.at.localeCompare(a.at));return {ok:true,events:events.slice(0,200).map(event=>({...event,pointChanges:(event.pointChanges||[]).map(change=>({...change,name:team.find(member=>member.scope===change.scope)?.fullName||'Editor'}))}))};}
+        if(route==='admissions'&&req.method==='GET'){
+          const mongo=db();let rows;
+          if(mongo)rows=await mongo.collection('pre_admissions').find({}).toArray();
+          else{try{rows=Object.values(JSON.parse(fs.readFileSync(path.join(dataDir,'pre-admissions.json'),'utf8')))}catch(error){if(error.code==='ENOENT')rows=[];else throw error}}
+          return {ok:true,applications:rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(({id,createdAt,status,details})=>({id,createdAt,status,details}))};
+        }
         if(route==='me'&&req.method==='GET')return {ok:true,user:clean(user)};
         if(route==='team'&&req.method==='GET')return {ok:true,team:(await list('accounts')).map(({fullName,scope,presentDays,attendanceStart,photo,createdAt,attendancePoints,absentDays,attendanceEntries})=>({fullName,scope,presentDays,attendanceStart,attendancePoints,absentDays,attendanceEntries,photo:photo||'',createdAt:createdAt||''}))};
         if(route==='password'&&req.method==='POST'){
