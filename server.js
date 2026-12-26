@@ -1780,8 +1780,10 @@ function liveRevision() {
 }
 
 const editorApi = require('./editor-api.cjs')({ dataDir:DATA_DIR, getDb:()=>useMongo?mongoDb:null, mongoConfigured:()=>!!MONGODB_URI, readBody, isAdminAuthed });
+const admissionApi=require('./admission-api.cjs')({dataDir:DATA_DIR,getDb:()=>useMongo?mongoDb:null,mongoConfigured:()=>!!MONGODB_URI,readBody,isAdminAuthed});
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+  if (await admissionApi(req,res)) return;
   if (await editorApi(req,res)) return;
 
   // Meta verifies this public endpoint before enabling WhatsApp webhooks.
@@ -6112,6 +6114,7 @@ label.muted{display:block;font-size:12px;margin-bottom:2px}
     <a class="active" data-module="dashboard" href="#dashboard">📊 Dashboard</a>
     <a data-module="help" href="#help">🆘 User Help &amp; OTP</a>
     <a href="/admin/editor-accounts">👤 Editor Verification</a>
+    <a href="/admin/pre-admissions">🎓 Pre Admissions</a>
     <a data-module="orders" href="#orders">📦 Orders &amp; Wallet</a>
     <a data-module="site" href="#site">🎨 Site UI &amp; Frames</a>
     <a data-module="alerts" href="#alerts">🔔 Alert Center</a>
