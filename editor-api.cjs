@@ -220,7 +220,11 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           await put('backups',user.scope,{items:previous,savedAt:new Date().toISOString()});await put('work',user.scope,{items});return {ok:true};
         }
         if(route==='attendance'){
-          if(!studioWifi(req))fail('Attendance is available only on the studio Wi‑Fi.',403);
+          if(!studioWifi(req)){
+            const detectedIp=requestIp(req),configured=String(process.env.STUDIO_WIFI_IPS||'').trim();
+            console.warn('[attendance-network]',JSON.stringify({detectedIp,configured:configured||'(not configured)'}));
+            fail((configured?'Studio Wi-Fi IP does not match.':'Studio Wi-Fi IP is not configured on the server.')+' Detected IP: '+detectedIp+'. Please share this message with the admin.',403);
+          }
           const now=Date.now(),{day:today,hour}=attendanceClock(now);
           const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
           let updated={...user,...attendance(user,now)};
