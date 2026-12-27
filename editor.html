@@ -982,7 +982,10 @@ async function presenceRequest(method='GET'){
  return data
 }
 async function syncPresence(days){ /* Attendance is stored only by the verified server endpoint. */ }
+let presenceChecking=false;
 async function refreshPresence(){
+ if(presenceChecking||!myId||el('presentNow').hasAttribute('aria-busy'))return;
+ presenceChecking=true;
  const gate=el('presenceGate'),button=el('presentNow'),title=el('presenceTitle'),text=el('presenceText')
  gate.hidden=true;gate.classList.remove('offline');button.disabled=true
  title.textContent='Checking Studio Wi-Fi...';text.textContent='Attendance is available only inside Aditya Studio.'
@@ -990,8 +993,12 @@ async function refreshPresence(){
   const data=await presenceRequest();await syncPresence(data.days||[])
   if(data.present||data.closed){gate.hidden=true;await showScores();return}
   gate.hidden=false;title.textContent='You are inside Aditya Studio';text.textContent='Studio Wi-Fi verified. Tap below to mark today’s attendance.';button.disabled=false
- }catch(error){gate.hidden=true;gate.classList.add('offline');button.disabled=true}
+ }catch(error){gate.hidden=false;gate.classList.add('offline');text.textContent=error.message;button.disabled=true}
+ finally{presenceChecking=false}
 }
+setInterval(()=>{if(myId&&!document.hidden&&!document.body.classList.contains('locked'))refreshPresence()},60000);
+document.addEventListener('visibilitychange',()=>{if(myId&&!document.hidden&&!document.body.classList.contains('locked'))refreshPresence()});
+window.addEventListener('online',()=>{if(myId&&!document.body.classList.contains('locked'))refreshPresence()});
 el('presentNow').onclick=async()=>{
  const button=el('presentNow');button.disabled=true;button.setAttribute('aria-busy','true');el('presenceGate').classList.remove('offline');el('presenceText').textContent='Marking attendance...';
  try{const data=await presenceRequest('POST');await syncPresence(data.days||[]);el('presenceGate').hidden=true;await showScores()}

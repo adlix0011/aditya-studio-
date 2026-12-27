@@ -33,3 +33,16 @@ test('Late present gets 6, legacy present keeps 10, no pre-registration penalty'
  assert.deepEqual(attendance({...user,createdAt:'2026-12-25T04:00:00Z'},at('10:00:00')).absentDays,[]);
  assert.deepEqual(attendance({...user,verified:false},at('19:00:00')).absentDays,[]);
 });
+
+ test('Every weekday including Sunday accepts attendance and applies absence at 6 PM',()=>{
+  for(let offset=0;offset<7;offset++){
+   const morning=Date.parse('2026-12-27T09:00:00+05:30')+offset*86400000;
+   const {day}=clock(morning),member={verified:true,attendanceStart:day,presentDays:[]};
+   assert.equal(presentAward([],morning),15);
+   assert.equal(presentAward([{presentDays:[day]}],morning),10);
+   assert.equal(presentAward([{presentDays:[day]}],morning+4*3600000),6);
+   assert.deepEqual(attendance(member,morning).absentDays,[]);
+   assert.deepEqual(attendance(member,morning+9*3600000).absentDays,[day]);
+   assert.deepEqual(attendance({...member,presentDays:[day]},morning+9*3600000).absentDays,[]);
+  }
+ });
