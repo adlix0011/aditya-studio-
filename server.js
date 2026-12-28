@@ -1713,7 +1713,8 @@ function validTotp(secret, code) { const clean=String(code||'').replace(/\D/g,''
 function adminTotpCookieToken() { const secret=adminTotpSecret(); return secret?crypto.createHmac('sha256',ADMIN_PASSWORD||'disabled').update('aditya-admin-totp:'+secret).digest('hex'):''; }
 function hasAdminTotpCookie(req) { const secret=adminTotpSecret(),row=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('aditya_admin_totp=')); if(!secret||!row)return false; const got=Buffer.from(row.slice('aditya_admin_totp='.length)),want=Buffer.from(adminTotpCookieToken()); return got.length===want.length&&crypto.timingSafeEqual(got,want); }
 function hasAdminPassword(req) { return hasAdminCookie(req) || hasAdminBasicAuth(req); }
-function isAdminAuthed(req) { return hasAdminPassword(req) && (!adminTotpSecret() || hasAdminTotpCookie(req)); }
+function isOwnerAuthed(req) { return hasAdminPassword(req) && (!adminTotpSecret() || hasAdminTotpCookie(req)); }
+function isAdminAuthed(req) { return !!req.managerAccount || isOwnerAuthed(req); }
 function establishAdminSession(req, res) {
   if (hasAdminBasicAuth(req)) {
     res.setHeader('Set-Cookie', 'aditya_admin_session=' + adminCookieToken() + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800');
@@ -1779,10 +1780,16 @@ function liveRevision() {
   return files.map(file => { try { return path.basename(file) + ':' + Math.floor(fs.statSync(file).mtimeMs); } catch (e) { return path.basename(file) + ':0'; } }).join('|');
 }
 
+const managerAuth=require('./manager-auth.cjs')({dataDir:DATA_DIR,getDb:()=>useMongo?mongoDb:null,mongoConfigured:()=>!!MONGODB_URI,readBody,isOwnerAuthed,requireAdminAuth});
 const editorApi = require('./editor-api.cjs')({ dataDir:DATA_DIR, getDb:()=>useMongo?mongoDb:null, mongoConfigured:()=>!!MONGODB_URI, readBody, isAdminAuthed });
 const admissionApi=require('./admission-api.cjs')({dataDir:DATA_DIR,getDb:()=>useMongo?mongoDb:null,mongoConfigured:()=>!!MONGODB_URI,readBody,isAdminAuthed});
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+  try {
+    await managerAuth.authorize(req);
+    if(req.managerAccount&& !['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host){res.writeHead(403);res.end('Request origin is not allowed.');return;}
+    if(await managerAuth.handle(req,res))return;
+  } catch {res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,message:'Manager authentication unavailable. Please retry.'}));return;}
   if (await admissionApi(req,res)) return;
   if (await editorApi(req,res)) return;
 
@@ -3870,7 +3877,7 @@ function computeOrderFees(subtotal, settingsFees) {
 
   // ---- Admin auth ----
   if (urlPath === '/api/customers' || urlPath === '/admin' || urlPath.startsWith('/admin/')) {
-    if (hasAdminPassword(req) && req.method==='GET' && (!adminTotpSecret() || !hasAdminTotpCookie(req))) { res.writeHead(302,{Location:'/admin/two-factor'}); return res.end(); }
+    if (!req.managerAccount && hasAdminPassword(req) && req.method==='GET' && (!adminTotpSecret() || !hasAdminTotpCookie(req))) { res.writeHead(302,{Location:'/admin/two-factor'}); return res.end(); }
     if (!isAdminAuthed(req)) return requireAdminAuth(req, res);
     establishAdminSession(req, res);
   }

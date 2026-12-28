@@ -38,3 +38,7 @@ firebase-service-account.json
 # Private editor accounts, work and sessions
 editor-data.json
 editor-data.json.tmp
+
+# Private PC Manager credentials
+manager-private.json
+manager-private.json.tmp

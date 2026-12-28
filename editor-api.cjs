@@ -33,7 +33,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   async function matches(pass,user){if(!user)return false;const actual=Buffer.from(await passwordHash(pass,user.salt),'hex'),expected=Buffer.from(user.passwordHash,'hex');return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}
   function cookie(req,res,value,age){const secure=req.socket.encrypted||String(req.headers['x-forwarded-proto']).split(',')[0]==='https';res.setHeader('Set-Cookie','aditya_editor_session='+value+'; Path=/api/editor; HttpOnly; SameSite=Strict; Max-Age='+age+(secure?'; Secure':''));}
   function sessionToken(req){return String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('aditya_editor_session='))?.split('=')[1]||'';}
-  async function session(req){const token=sessionToken(req);if(!token)fail('Please log in to your editor account.',401);const session=await get('sessions',tokenHash(token));if(!session||session.expires<Date.now())fail('Editor session expired. Please log in.',401);const user=await get('accounts',session.mobile);if(!user||user.version!==session.version)fail('Please log in again.',401);return user;}
+  async function session(req){if(req.managerAccount)return req.managerAccount;const token=sessionToken(req);if(!token)fail('Please log in to your editor account.',401);const session=await get('sessions',tokenHash(token));if(!session||session.expires<Date.now())fail('Editor session expired. Please log in.',401);const user=await get('accounts',session.mobile);if(!user||user.version!==session.version)fail('Please log in again.',401);return user;}
   async function startSession(req,res,user){const old=sessionToken(req);if(old)await remove('sessions',tokenHash(old));const token=crypto.randomBytes(32).toString('hex');await put('sessions',tokenHash(token),{mobile:user.mobile,version:user.version,expires:Date.now()+30*86400000});cookie(req,res,token,30*86400);}
   const attempts=new Map();
   function limit(req){const key=req.socket.remoteAddress;const now=Date.now();let row=attempts.get(key);if(!row||row.until<now)row={n:0,until:now+600000};row.n++;attempts.set(key,row);if(attempts.size>5000)for(const [k,v]of attempts)if(v.until<now)attempts.delete(k);if(row.n>50)fail('Too many attempts. Try again in 10 minutes.',429);}
@@ -78,6 +78,16 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             return {accounts,posts};
           });
           send(200,{ok:true,...result});return true;
+        }
+        if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/profile-update'){
+          if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+          if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+          const body=await readBody(req,24000);
+          await serial(async()=>{const phone=mobile(body.mobile),user=await get('accounts',phone);if(!user)fail('Editor account not found.',404);
+            const fullName=text(body.fullName,100),village=text(body.village,100),address=text(body.address,500),skills=Array.isArray(body.skills)?body.skills.map(x=>text(x,100)).filter(Boolean).slice(0,20):[];
+            if(!fullName||!village||!address||!skills.length)fail('Enter name, village, address and at least one skill.');
+            await put('accounts',phone,{...user,fullName,village,address,skills});
+          });send(200,{ok:true});return true;
         }
         if(req.method==='POST'&&url.pathname==='/admin/editor-accounts/verify'){
           if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
@@ -170,6 +180,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         }
         if(route==='logout'&&req.method==='POST'){const token=sessionToken(req);if(token)await remove('sessions',tokenHash(token));cookie(req,res,'',0);return {ok:true};}
         const user=await session(req);actor=user.fullName||'Editor';
+        if(user.role==='manager'&&!['me','team','work','activity','admissions'].includes(route))fail('Use the Admin panel to manage editor accounts.',403);
         if(route==='activity'&&req.method==='GET'){const team=await list('accounts');const mine=url.searchParams.get('mine')==='1';const events=(await list('activity')).filter(e=>e.id&&e.at&&(!mine||e.pointChanges?.some(c=>c.scope===user.scope))).sort((a,b)=>b.at.localeCompare(a.at));return {ok:true,events:events.slice(0,200).map(event=>({...event,pointChanges:(event.pointChanges||[]).map(change=>({...change,name:team.find(member=>member.scope===change.scope)?.fullName||'Editor'}))}))};}
         if(route==='admissions'&&req.method==='GET'){
           const mongo=db();let rows;
@@ -208,7 +219,9 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           // Locate an existing post in its owner's scope before applying the
           // revision check. The permission check below keeps shared posts
           // visible while allowing changes only from the tagged editor.
-          let targetScope=user.scope,items=(await get('work',targetScope))?.items||[];
+          let targetScope=user.scope;
+          if(user.role==='manager'&&!body.id){const owner=(await list('accounts')).find(x=>x.scope===body.editorId);if(!owner)fail('Select an editor for this new work.');targetScope=owner.scope;}
+          let items=(await get('work',targetScope))?.items||[];
           let previous=body.id?items.find(x=>x.id===body.id):null;
           if(body.id&&!previous){
             for(const member of await list('accounts')){
@@ -219,7 +232,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
             }
           }
           const taggedScope=previous?.editorId||targetScope;
-          if(body.id&&taggedScope!==user.scope)fail('Only the editor tagged on this work can change it.',403);
+          if(body.id&&user.role!=='manager'&&taggedScope!==user.scope)fail('Only the editor tagged on this work can change it.',403);
           if(body.id&&(!previous||previous.rev!==body.rev))fail('This work changed. Refresh and reopen it.',409);
           const item=work(body,previous,await list('accounts'));if(previous)items[items.indexOf(previous)]=item;else items.unshift(item);
           await put('work',targetScope,{items});return {ok:true,item};

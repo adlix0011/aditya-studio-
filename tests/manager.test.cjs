@@ -1,0 +1,51 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const createManager=require('../manager-auth.cjs'),createEditor=require('../editor-api.cjs');
+const digest=x=>crypto.createHash('sha256').update(x).digest('hex');
+for(const mode of ['file','mongo'])test('Manager approval, PC binding, lockout, replacement and logout: '+mode,async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'manager-')),collections=new Map();
+ const db={collection:name=>{if(!collections.has(name))collections.set(name,new Map());const rows=collections.get(name);return {findOne:async q=>rows.get(q._id),replaceOne:async(q,value)=>rows.set(q._id,value)}}};
+ const options={dataDir:dir,getDb:()=>mode==='mongo'?db:null,mongoConfigured:()=>mode==='mongo',readBody:async r=>r.body,isOwnerAuthed:r=>r.headers.owner==='yes',requireAdminAuth:(req,res)=>{res.writeHead(401);res.end('{}')}};
+ let auth=createManager(options);
+ async function call(route,body={},cookies={},extra={}){let status,data,headers={};const req={url:route,method:'POST',body,headers:{host:'localhost',origin:'http://localhost','content-type':'application/json','user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',cookie:Object.entries(cookies).map(([k,v])=>k+'='+v).join('; '),...extra},socket:{remoteAddress:'203.0.113.20'}};const res={setHeader:(k,v)=>headers[k]=v,getHeader:k=>headers[k],writeHead:s=>status=s,end:s=>data=JSON.parse(s)};await auth.authorize(req);await auth.handle(req,res);const next={...cookies};for(const c of headers['Set-Cookie']||[]){const [key,value]=c.split(';')[0].split('=');next[key]=value}return {status,data,cookies:next,req}}
+ const credentials={mobile:'7024230041',password:'0042'};
+ try{
+ assert.equal((await call('/api/manager/setup',credentials)).status,401);
+ assert.equal((await call('/api/manager/setup',credentials,{}, {owner:'yes',origin:'http://evil.example'})).status,403);
+ assert.equal((await call('/api/manager/setup',credentials,{}, {owner:'yes','user-agent':'Android Mobile'})).status,403);
+ let approved=await call('/api/manager/setup',credentials,{}, {owner:'yes'});assert.equal(approved.status,200);
+ assert.equal((await call('/api/manager/login',credentials)).status,403);
+ for(let i=0;i<5;i++)assert.equal((await call('/api/manager/login',{...credentials,password:'bad'},approved.cookies)).status,401);
+ assert.equal((await call('/api/manager/login',credentials,approved.cookies)).status,429);
+ approved=await call('/api/manager/setup',credentials,{}, {owner:'yes'});
+ const login=await call('/api/manager/login',credentials,approved.cookies);assert.equal(login.status,200);
+ auth=createManager(options);const req={headers:login.req.headers};req.headers={...req.headers,cookie:Object.entries(login.cookies).map(([k,v])=>k+'='+v).join('; ')};await auth.authorize(req);assert.equal(req.managerAccount.role,'manager');
+ const mobile={headers:{...req.headers,'user-agent':'Android Mobile'}};await auth.authorize(mobile);assert.equal(mobile.managerAccount,null);
+ const stolenSession={headers:{...req.headers,cookie:'as_manager_session='+login.cookies.as_manager_session}};await auth.authorize(stolenSession);assert.equal(stolenSession.managerAccount,null);
+ await call('/api/manager/logout',{},login.cookies);await auth.authorize(req);assert.equal(req.managerAccount,null);
+ const login2=await call('/api/manager/login',credentials,approved.cookies);assert.equal(login2.status,200);
+ await call('/api/manager/setup',credentials,{}, {owner:'yes'});assert.equal((await call('/api/manager/login',credentials,approved.cookies)).status,403);
+ assert.equal((await call('/api/manager/disable',{},login2.cookies)).status,401);
+ await call('/api/manager/disable',{}, {},{owner:'yes'});
+ if(mode==='file')assert.equal(fs.readFileSync(path.join(dir,'manager-private.json'),'utf8').includes('0042'),false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
+test('Manager can edit other editors work, profiles and Studio IP; normal editors cannot',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'manager-permissions-'));
+ fs.writeFileSync(path.join(dir,'editor-data.json'),JSON.stringify({accounts:{a:{mobile:'a',fullName:'A',scope:':a',version:1,verified:true},b:{mobile:'b',fullName:'B',scope:':b',version:1,verified:true}},sessions:{[digest('editor-token')]:{mobile:'a',version:1,expires:Date.now()+60000}},work:{':b':{items:[{id:'work',rev:1,title:'Old',editorId:':b',state:'Posted',start:'',due:''}]}}}));
+ const api=createEditor({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,readBody:async r=>r.body,isAdminAuthed:r=>!!r.managerAccount});
+ async function call(url,body,manager=true){let status,data;await api({url,method:body?'POST':'GET',body,headers:{'content-type':'application/json',cookie:'aditya_editor_session=editor-token'},socket:{remoteAddress:'203.0.113.20'},managerAccount:manager?{role:'manager',scope:':studio-manager',fullName:'Studio Manager'}:null},{writeHead:s=>status=s,end:s=>data=JSON.parse(s)});return {status,data}}
+ try{
+ const work={id:'work',rev:1,title:'Changed',editorId:':b',state:'Posted',start:'',due:''};
+ assert.equal((await call('/api/editor/work',work,false)).status,403);
+ assert.equal((await call('/api/editor/work',work)).status,200);
+ assert.equal((await call('/api/editor/attendance',{})).status,403);
+ assert.equal((await call('/admin/editor-accounts/studio-wifi',{},false)).status,401);
+ assert.equal((await call('/admin/editor-accounts/studio-wifi',{})).status,200);
+ const profile={mobile:'b',fullName:'Updated B',village:'Town',address:'Studio',skills:['Editing'],role:'manager'};
+ assert.equal((await call('/admin/editor-accounts/profile-update',profile,false)).status,401);
+ assert.equal((await call('/admin/editor-accounts/profile-update',profile)).status,200);
+ const data=JSON.parse(fs.readFileSync(path.join(dir,'editor-data.json')));assert.equal(data.accounts.b.fullName,'Updated B');assert.equal(data.accounts.b.role,undefined);
+ assert.equal((await call('/api/editor/work',{title:'New',editorId:':b',state:'Posted',start:'',due:''})).status,200);
+ assert.equal((await call('/api/editor/team')).data.team.some(x=>x.scope===':studio-manager'),false);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
