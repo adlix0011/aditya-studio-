@@ -978,7 +978,7 @@ let studioView,myId,myMobile,monthKey='',attendanceUser,boardVersion=0
 async function presenceRequest(method='GET'){
  const response=await fetch(presenceApi+'?mobile='+encodeURIComponent(myMobile),{method,headers:{'Content-Type':'application/json'},cache:'no-store'})
  const data=await response.json().catch(()=>({}))
- if(!response.ok)throw new Error(data.message||'Studio Wi-Fi verification failed.')
+ if(!response.ok){const error=new Error(data.message||'Studio Wi-Fi verification failed.');error.status=response.status;throw error}
  return data
 }
 async function syncPresence(days){ /* Attendance is stored only by the verified server endpoint. */ }
@@ -993,7 +993,7 @@ async function refreshPresence(){
   const data=await presenceRequest();await syncPresence(data.days||[])
   if(data.present||data.closed){gate.hidden=true;await showScores();return}
   gate.hidden=false;title.textContent='You are inside Aditya Studio';text.textContent='Studio Wi-Fi verified. Tap below to mark today’s attendance.';button.disabled=false
- }catch(error){gate.hidden=false;gate.classList.add('offline');text.textContent=error.message;button.disabled=true}
+ }catch(error){gate.hidden=true;gate.classList.remove('offline');text.textContent='';button.disabled=true}
  finally{presenceChecking=false}
 }
 setInterval(()=>{if(myId&&!document.hidden&&!document.body.classList.contains('locked'))refreshPresence()},60000);
@@ -1002,7 +1002,7 @@ window.addEventListener('online',()=>{if(myId&&!document.body.classList.contains
 el('presentNow').onclick=async()=>{
  const button=el('presentNow');button.disabled=true;button.setAttribute('aria-busy','true');el('presenceGate').classList.remove('offline');el('presenceText').textContent='Marking attendance...';
  try{const data=await presenceRequest('POST');await syncPresence(data.days||[]);el('presenceGate').hidden=true;await showScores()}
- catch(err){el('presenceGate').classList.add('offline');el('presenceTitle').textContent='Attendance not marked';el('presenceText').textContent=err.message;button.disabled=false}
+ catch(err){if(err.status===403||err.status===401){el('presenceGate').hidden=true;el('presenceText').textContent='';button.disabled=true}else{el('presenceGate').classList.add('offline');el('presenceTitle').textContent='Attendance not marked';el('presenceText').textContent=err.message;button.disabled=false}}
  finally{button.removeAttribute('aria-busy')}
 }
 function drawMonth(){
