@@ -65,10 +65,10 @@ test('Admin login page, automatic dashboard and renewable remembered PC session'
  const record={mobile:'7024230041',enabled:true,pcHash:digest('pc-secret'),sessionHash:digest('session-secret'),expires:Date.now()+3600000};
  fs.writeFileSync(file,JSON.stringify(record));
  const auth=createManager({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,isOwnerAuthed:r=>r.headers.owner==='yes'});
- const request=(url,cookie='')=>({url,method:'GET',headers:{'user-agent':'Windows NT 10.0',cookie}});
+ const request=(url,cookie='')=>({url,method:'GET',socket:{},headers:{'user-agent':'Windows NT 10.0',cookie}});
  const response=()=>{const output={headers:{}};output.res={getHeader:k=>output.headers[k],setHeader:(k,v)=>output.headers[k]=v,writeHead:(s,h)=>{output.status=s;Object.assign(output.headers,h)},end:s=>output.body=s};return output};
  try{
- let out=response();assert.equal(await auth.handle(request('/admin'),out.res),true);assert.equal(out.status,200);assert.match(out.body,/Admin login/);assert.equal(out.headers['WWW-Authenticate'],undefined);
+ let out=response();assert.equal(await auth.handle(request('/admin'),out.res),true);assert.equal(out.status,200);assert.match(String(out.body),/Admin login/);assert.equal(out.headers['WWW-Authenticate'],undefined);
  const req=request('/admin','as_manager_pc=pc-secret; as_manager_session=session-secret');out=response();await auth.authorize(req,out.res);assert.equal(req.managerAccount.role,'manager');assert.equal(await auth.handle(req,out.res),false);
  assert.ok(JSON.parse(fs.readFileSync(file)).expires>Date.now()+29*86400000);assert.ok(out.headers['Set-Cookie'].some(x=>x.includes('Max-Age=2592000')));
  out=response();req.url='/manager';assert.equal(await auth.handle(req,out.res),true);assert.equal(out.headers.Location,'/admin');
@@ -76,3 +76,5 @@ test('Admin login page, automatic dashboard and renewable remembered PC session'
  fs.writeFileSync(file,JSON.stringify({...record,enabled:false}));await auth.authorize(req,out.res);assert.equal(req.managerAccount,null);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+
