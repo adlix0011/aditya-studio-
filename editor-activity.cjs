@@ -1,5 +1,5 @@
 'use strict';
-const awards={'Wedding Video Editing':50,'Wedding Album Design':30,'Album Design':30,'Photo Frame Design':10,'Photo Frame':10,'Passport Photo':8,'Reel Video Editing':10,'Highlight Video Editing':10,'Photo Design':10,'Photo Editing':10};
+const awards={'Wedding Video Editing':50,'Wedding Album Design':30,'Album Design':30,'Photo Frame Design':10,'Photo Frame':10,'Passport Photo':5,'Reel Video Editing':10,'Highlight Video Editing':10,'Photo Design':10,'Photo Editing':10};
 module.exports=function changes(kind,before,after,owner){
  const events=[];
  if(kind==='work'){
