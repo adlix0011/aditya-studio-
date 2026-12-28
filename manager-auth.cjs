@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const scrypt=require('node:util').promisify(crypto.scrypt);
 module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdminAuth,establishAdminSession=()=>{}})=>{
+ const sessionAge=30*86400;
  const file=path.join(dataDir,'manager-private.json');let queue=Promise.resolve();
  const serial=fn=>{const next=queue.then(fn,fn);queue=next.catch(()=>{});return next};
  const hash=v=>crypto.createHash('sha256').update(String(v||'')).digest('hex');
@@ -13,14 +14,20 @@ module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdm
  async function save(value){const d=db();if(d)return d.collection('manager_auth').replaceOne({_id:'primary'},{...value,_id:'primary'},{upsert:true});fs.mkdirSync(dataDir,{recursive:true});fs.writeFileSync(file+'.tmp',JSON.stringify(value),{mode:0o600});fs.renameSync(file+'.tmp',file)}
  function cookie(req,res,name,value,age){const secure=req.socket.encrypted||String(req.headers['x-forwarded-proto']).split(',')[0]==='https';const old=res.getHeader?.('Set-Cookie')||[];res.setHeader('Set-Cookie',[...(Array.isArray(old)?old:[old]),name+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age+(secure?'; Secure':'')])}
  const publicUser=a=>({role:'manager',mobile:a.mobile,fullName:'Studio Manager',scope:':studio-manager',verified:true,skills:[],photo:'',address:'',village:'',presentDays:[],attendancePoints:0});
- async function authorize(req){
+ async function authorize(req,res){
   req.managerAccount=null;const c=cookies(req);if(!c.as_manager_session||!c.as_manager_pc||!desktop(req))return;
-  const a=await load();if(a?.enabled&&a.pcHash===hash(c.as_manager_pc)&&a.sessionHash===hash(c.as_manager_session)&&a.expires>Date.now())req.managerAccount=publicUser(a);
+  const valid=a=>a?.enabled&&a.pcHash===hash(c.as_manager_pc)&&a.sessionHash===hash(c.as_manager_session)&&a.expires>Date.now();
+  const a=await load();if(!valid(a))return;
+  if(res&&a.expires<Date.now()+(sessionAge-86400)*1000){
+   await serial(async()=>{const latest=await load();if(!valid(latest))return;await save({...latest,expires:Date.now()+sessionAge*1000});cookie(req,res,'as_manager_session',c.as_manager_session,sessionAge);cookie(req,res,'as_manager_pc',c.as_manager_pc,365*86400);req.managerAccount=publicUser(latest)});
+  }else req.managerAccount=publicUser(a);
  }
  async function handle(req,res){
-  const route=(req.url||'').split('?')[0];if(!['/manager','/admin/manager-setup','/api/manager/login','/api/manager/logout','/api/manager/setup','/api/manager/disable'].includes(route))return false;
+  const route=(req.url||'').split('?')[0];if(route==='/admin'&&(req.method!=='GET'||req.managerAccount||isOwnerAuthed(req)))return false;
+  if(!['/admin','/manager','/admin/manager-setup','/api/manager/login','/api/manager/logout','/api/manager/setup','/api/manager/disable'].includes(route))return false;
   const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
   try{
+   if(route==='/manager'&&req.method==='GET'&&req.managerAccount){res.writeHead(302,{Location:'/admin','Cache-Control':'no-store'});res.end();return true;}
    const setup=route==='/admin/manager-setup'||route==='/api/manager/setup'||route==='/api/manager/disable';
    if(setup&&!isOwnerAuthed(req)){
     if(req.method==='GET'){res.writeHead(302,{Location:'/admin/two-factor?next=%2Fadmin%2Fmanager-setup','Cache-Control':'no-store'});res.end();}
@@ -28,7 +35,7 @@ module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdm
     return true;
    }
    if(setup)establishAdminSession(req,res);
-   if(req.method==='GET'&&(route==='/manager'||route==='/admin/manager-setup')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'manager-login.html')));return true}
+   if(req.method==='GET'&&(route==='/admin'||route==='/manager'||route==='/admin/manager-setup')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'manager-login.html')));return true}
    if(req.method!=='POST')fail('Method not allowed.',405);
    if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
    if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON required.',415);
@@ -51,7 +58,7 @@ module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdm
     if(String(body.mobile||'')!==a.mobile||actual.length!==wanted.length||!crypto.timingSafeEqual(actual,wanted)){
      const failures=(a.lockedUntil&&a.lockedUntil<=Date.now()?0:a.failures||0)+1;await save({...a,failures,lockedUntil:failures>=5?Date.now()+15*60000:0});fail('Mobile number or password is incorrect.',401);
     }
-    const token=crypto.randomBytes(32).toString('hex');await save({...a,sessionHash:hash(token),expires:Date.now()+8*3600000,failures:0,lockedUntil:0});cookie(req,res,'as_manager_session',token,8*3600);json(200,{ok:true});
+    const token=crypto.randomBytes(32).toString('hex');await save({...a,sessionHash:hash(token),expires:Date.now()+sessionAge*1000,failures:0,lockedUntil:0});cookie(req,res,'as_manager_session',token,sessionAge);json(200,{ok:true});
    });
   }catch(e){json(e.status||500,{ok:false,message:e.status?e.message:'Manager access is temporarily unavailable.'})}
   return true;

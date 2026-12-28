@@ -1786,7 +1786,7 @@ const admissionApi=require('./admission-api.cjs')({dataDir:DATA_DIR,getDb:()=>us
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   try {
-    await managerAuth.authorize(req);
+    await managerAuth.authorize(req,res);
     if(req.managerAccount&& !['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host){res.writeHead(403);res.end('Request origin is not allowed.');return;}
     if(await managerAuth.handle(req,res))return;
   } catch {res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,message:'Manager authentication unavailable. Please retry.'}));return;}
@@ -6117,6 +6117,7 @@ label.muted{display:block;font-size:12px;margin-bottom:2px}
 <aside class="sidebar">
   <div class="brand">Aditya Studio</div>
   <div class="brand-sub">Admin Dashboard</div>
+  ${req.managerAccount?`<p><a href="/editor">Work page · Fix present</a></p><button type="button" class="gen-btn" onclick="fetch('/api/manager/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{if(r.ok)location.href='/admin';else alert('Logout failed. Please retry.')}).catch(()=>alert('Logout failed. Please retry.'))">Logout Manager</button>`:''}
   <nav class="module-nav" aria-label="Admin sections">
     <a class="active" data-module="dashboard" href="#dashboard">📊 Dashboard</a>
     <a data-module="help" href="#help">🆘 User Help &amp; OTP</a>

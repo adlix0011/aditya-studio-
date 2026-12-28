@@ -60,3 +60,19 @@ test('Manager setup redirects through owner verification and persists owner sess
  const saved=await call('POST',true);assert.equal(saved.status,200);assert.equal(established,2);assert.ok(saved.headers['Set-Cookie'].some(x=>x.startsWith('owner-session=')));assert.ok(saved.headers['Set-Cookie'].some(x=>x.startsWith('as_manager_pc=')));
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+test('Admin login page, automatic dashboard and renewable remembered PC session',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'manager-remember-')),file=path.join(dir,'manager-private.json');
+ const record={mobile:'7024230041',enabled:true,pcHash:digest('pc-secret'),sessionHash:digest('session-secret'),expires:Date.now()+3600000};
+ fs.writeFileSync(file,JSON.stringify(record));
+ const auth=createManager({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,isOwnerAuthed:r=>r.headers.owner==='yes'});
+ const request=(url,cookie='')=>({url,method:'GET',headers:{'user-agent':'Windows NT 10.0',cookie}});
+ const response=()=>{const output={headers:{}};output.res={getHeader:k=>output.headers[k],setHeader:(k,v)=>output.headers[k]=v,writeHead:(s,h)=>{output.status=s;Object.assign(output.headers,h)},end:s=>output.body=s};return output};
+ try{
+ let out=response();assert.equal(await auth.handle(request('/admin'),out.res),true);assert.equal(out.status,200);assert.match(out.body,/Admin login/);assert.equal(out.headers['WWW-Authenticate'],undefined);
+ const req=request('/admin','as_manager_pc=pc-secret; as_manager_session=session-secret');out=response();await auth.authorize(req,out.res);assert.equal(req.managerAccount.role,'manager');assert.equal(await auth.handle(req,out.res),false);
+ assert.ok(JSON.parse(fs.readFileSync(file)).expires>Date.now()+29*86400000);assert.ok(out.headers['Set-Cookie'].some(x=>x.includes('Max-Age=2592000')));
+ out=response();req.url='/manager';assert.equal(await auth.handle(req,out.res),true);assert.equal(out.headers.Location,'/admin');
+ fs.writeFileSync(file,JSON.stringify({...record,expires:Date.now()-1000}));out=response();await auth.authorize(req,out.res);assert.equal(req.managerAccount,null);assert.equal(out.headers['Set-Cookie'],undefined);
+ fs.writeFileSync(file,JSON.stringify({...record,enabled:false}));await auth.authorize(req,out.res);assert.equal(req.managerAccount,null);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
