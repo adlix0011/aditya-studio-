@@ -6117,6 +6117,10 @@ label.muted{display:block;font-size:12px;margin-bottom:2px}
 <aside class="sidebar">
   <div class="brand">Aditya Studio</div>
   <div class="brand-sub">Admin Dashboard</div>
+  <nav class="module-nav" aria-label="Manager account">
+    <a href="/manager">Manager Login</a>
+    <a href="/admin/manager-setup">Approve this PC · Manager setup</a>
+  </nav>
   ${req.managerAccount?`<p><a href="/editor">Work page · Fix present</a></p><button type="button" class="gen-btn" onclick="fetch('/api/manager/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>{if(r.ok)location.href='/admin';else alert('Logout failed. Please retry.')}).catch(()=>alert('Logout failed. Please retry.'))">Logout Manager</button>`:''}
   <nav class="module-nav" aria-label="Admin sections">
     <a class="active" data-module="dashboard" href="#dashboard">📊 Dashboard</a>
