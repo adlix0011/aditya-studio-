@@ -7,7 +7,7 @@ for(const mode of ['file','mongo'])test('Manager approval, PC binding, lockout, 
  const options={dataDir:dir,getDb:()=>mode==='mongo'?db:null,mongoConfigured:()=>mode==='mongo',readBody:async r=>r.body,isOwnerAuthed:r=>r.headers.owner==='yes',requireAdminAuth:(req,res)=>{res.writeHead(401);res.end('{}')}};
  let auth=createManager(options);
  async function call(route,body={},cookies={},extra={}){let status,data,headers={};const req={url:route,method:'POST',body,headers:{host:'localhost',origin:'http://localhost','content-type':'application/json','user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',cookie:Object.entries(cookies).map(([k,v])=>k+'='+v).join('; '),...extra},socket:{remoteAddress:'203.0.113.20'}};const res={setHeader:(k,v)=>headers[k]=v,getHeader:k=>headers[k],writeHead:s=>status=s,end:s=>data=JSON.parse(s)};await auth.authorize(req);await auth.handle(req,res);const next={...cookies};for(const c of headers['Set-Cookie']||[]){const [key,value]=c.split(';')[0].split('=');next[key]=value}return {status,data,cookies:next,req}}
- const credentials={mobile:'7024230041',password:'0042'};
+ const credentials={mobile:'7024230041',password:'0042',reset:true};
  try{
  assert.equal((await call('/api/manager/setup',credentials)).status,401);
  assert.equal((await call('/api/manager/setup',credentials,{}, {owner:'yes',origin:'http://evil.example'})).status,403);
@@ -70,7 +70,7 @@ test('Admin login page, automatic dashboard and renewable remembered PC session'
  try{
  let out=response();assert.equal(await auth.handle(request('/admin'),out.res),true);assert.equal(out.status,200);assert.match(String(out.body),/Admin login/);assert.equal(out.headers['WWW-Authenticate'],undefined);
  const req=request('/admin','as_manager_pc=pc-secret; as_manager_session=session-secret');out=response();await auth.authorize(req,out.res);assert.equal(req.managerAccount.role,'manager');assert.equal(await auth.handle(req,out.res),false);
- assert.ok(JSON.parse(fs.readFileSync(file)).expires>Date.now()+29*86400000);assert.ok(out.headers['Set-Cookie'].some(x=>x.includes('Max-Age=2592000')));
+ assert.ok(JSON.parse(fs.readFileSync(file)).devices[0].expires>Date.now()+29*86400000);assert.ok(out.headers['Set-Cookie'].some(x=>x.includes('Max-Age=2592000')));
  out=response();req.url='/manager';assert.equal(await auth.handle(req,out.res),true);assert.equal(out.headers.Location,'/admin');
  fs.writeFileSync(file,JSON.stringify({...record,expires:Date.now()-1000}));out=response();await auth.authorize(req,out.res);assert.equal(req.managerAccount,null);assert.equal(out.headers['Set-Cookie'],undefined);
  fs.writeFileSync(file,JSON.stringify({...record,enabled:false}));await auth.authorize(req,out.res);assert.equal(req.managerAccount,null);
@@ -78,3 +78,24 @@ test('Admin login page, automatic dashboard and renewable remembered PC session'
 });
 
 
+for(const mode of ['file','mongo'])test('Two PCs retain independent sessions and legacy PC survives migration: '+mode,async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'manager-two-')),salt='test-salt';
+ let record={mobile:'7024230041',salt,passwordHash:crypto.scryptSync('0042',salt,64).toString('hex'),enabled:true,pcHash:digest('old-pc'),sessionHash:digest('old-session'),expires:Date.now()+86400000};
+ const file=path.join(dir,'manager-private.json');fs.writeFileSync(file,JSON.stringify(record));
+ const db={collection:()=>({findOne:async()=>record,replaceOne:async(q,v)=>{record=v}})};
+ const options={dataDir:dir,getDb:()=>mode==='mongo'?db:null,mongoConfigured:()=>mode==='mongo',readBody:async r=>r.body,isOwnerAuthed:r=>r.headers.owner==='yes'};let auth=createManager(options);
+ const make=(cookie='')=>({headers:{host:'localhost','content-type':'application/json','user-agent':'Windows NT 10.0',cookie},socket:{}});
+ async function call(route,body,cookie='',owner=false){let status,data,headers={};const req={...make(cookie),url:route,method:'POST',body};if(owner)req.headers.owner='yes';await auth.authorize(req);await auth.handle(req,{getHeader:k=>headers[k],setHeader:(k,v)=>headers[k]=v,writeHead:s=>status=s,end:s=>data=JSON.parse(s)});const values=Object.fromEntries(cookie.split('; ').filter(Boolean).map(v=>v.split('=')));for(const c of headers['Set-Cookie']||[]){const [key,value]=c.split(';')[0].split('=');values[key]=value}return {status,data,cookie:Object.entries(values).map(([k,v])=>k+'='+v).join('; ')}}
+ const creds={mobile:'7024230041',password:'0042'},first='as_manager_pc=old-pc; as_manager_session=old-session';
+ try{
+ const second=await call('/api/manager/setup',creds,'',true);assert.equal(second.status,200);assert.equal(second.data.approvedPCs,2);
+ const secondLogin=await call('/api/manager/login',creds,second.cookie);assert.equal(secondLogin.status,200);
+ auth=createManager(options);
+ for(const cookie of [first,secondLogin.cookie]){const req=make(cookie);await auth.authorize(req);assert.equal(req.managerAccount.role,'manager')}
+ assert.equal((await call('/api/manager/setup',creds,'',true)).status,409);
+ assert.equal((await call('/api/manager/setup',creds,first,true)).status,200);
+ await call('/api/manager/logout',{},secondLogin.cookie);const req=make(first);await auth.authorize(req);assert.equal(req.managerAccount.role,'manager');
+ const secondReq=make(secondLogin.cookie);await auth.authorize(secondReq);assert.equal(secondReq.managerAccount,null);
+ await call('/api/manager/setup',{...creds,reset:true},'',true);await auth.authorize(req);assert.equal(req.managerAccount,null);
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
