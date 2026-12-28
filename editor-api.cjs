@@ -39,7 +39,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   function limit(req){const key=req.socket.remoteAddress;const now=Date.now();let row=attempts.get(key);if(!row||row.until<now)row={n:0,until:now+600000};row.n++;attempts.set(key,row);if(attempts.size>5000)for(const [k,v]of attempts)if(v.until<now)attempts.delete(k);if(row.n>50)fail('Too many attempts. Try again in 10 minutes.',429);}
   function photo(value){if(!value)return '';if(typeof value!=='string'||value.length>2000000||!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value))fail('Use a smaller JPG/PNG photo.');return value;}
   function requestIp(req){return String(req.headers['cf-connecting-ip']||req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim().replace(/^::ffff:/,'');}
-  function studioWifi(req){const allowed=String(process.env.STUDIO_WIFI_IPS||'').split(',').map(x=>x.trim()).filter(Boolean);return allowed.length>0&&allowed.includes(requestIp(req));}
+  async function studioWifi(req){const saved=await get('settings','studioWifi');const allowed=saved?.ips||String(process.env.STUDIO_WIFI_IPS||'').split(',').map(x=>x.trim().replace(/^::ffff:/,'')).filter(Boolean);return allowed.length>0&&allowed.includes(requestIp(req));}
   function work(input,old,team){
     const title=text(input.title,300),start=text(input.start,40),due=text(input.due,40),state=text(input.state,30);
     if(!title||(start&&!Number.isFinite(Date.parse(start)))||(due&&!Number.isFinite(Date.parse(due)))||(start&&due&&Date.parse(start)>Date.parse(due))||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
@@ -55,6 +55,17 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
         if(!isAdminAuthed(req)){send(401,{ok:false,message:'Please sign in to the admin dashboard.'});return true;}
         if(req.method==='GET'&&url.pathname==='/admin/editor-accounts'){
           res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'editor-admin.html')));return true;
+        }
+        if(url.pathname==='/admin/editor-accounts/studio-wifi'){
+          if(!['GET','POST'].includes(req.method))fail('Method not allowed.',405);
+          if(req.method==='POST'){
+            if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);
+            if(!String(req.headers['content-type']).startsWith('application/json'))fail('JSON request required.',415);
+            const ip=requestIp(req);if(!require('node:net').isIP(ip))fail('Could not detect this network IP.');
+            await serial(()=>put('settings','studioWifi',{ips:[ip],updatedAt:new Date().toISOString()}));
+          }
+          const saved=await get('settings','studioWifi');
+          send(200,{ok:true,currentIp:requestIp(req),ips:saved?.ips||String(process.env.STUDIO_WIFI_IPS||'').split(',').map(x=>x.trim()).filter(Boolean)});return true;
         }
         if(req.method==='GET'&&url.pathname==='/admin/editor-accounts/data'){
           const result=await serial(async()=>{
@@ -220,11 +231,7 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
           await put('backups',user.scope,{items:previous,savedAt:new Date().toISOString()});await put('work',user.scope,{items});return {ok:true};
         }
         if(route==='attendance'){
-          if(!studioWifi(req)){
-            const detectedIp=requestIp(req),configured=String(process.env.STUDIO_WIFI_IPS||'').trim();
-            console.warn('[attendance-network]',JSON.stringify({detectedIp,configured:configured||'(not configured)'}));
-            fail((configured?'Studio Wi-Fi IP does not match.':'Studio Wi-Fi IP is not configured on the server.')+' Detected IP: '+detectedIp+'. Please share this message with the admin.',403);
-          }
+          if(!await studioWifi(req))fail('Attendance is available only on the studio Wi-Fi.',403);
           const now=Date.now(),{day:today,hour}=attendanceClock(now);
           const days=Array.isArray(user.presentDays)?user.presentDays.slice():[];
           let updated={...user,...attendance(user,now)};
