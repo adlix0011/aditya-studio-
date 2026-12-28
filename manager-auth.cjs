@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const scrypt=require('node:util').promisify(crypto.scrypt);
-module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdminAuth})=>{
+module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdminAuth,establishAdminSession=()=>{}})=>{
  const file=path.join(dataDir,'manager-private.json');let queue=Promise.resolve();
  const serial=fn=>{const next=queue.then(fn,fn);queue=next.catch(()=>{});return next};
  const hash=v=>crypto.createHash('sha256').update(String(v||'')).digest('hex');
@@ -22,7 +22,12 @@ module.exports=({dataDir,getDb,mongoConfigured,readBody,isOwnerAuthed,requireAdm
   const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))};
   try{
    const setup=route==='/admin/manager-setup'||route==='/api/manager/setup'||route==='/api/manager/disable';
-   if(setup&&!isOwnerAuthed(req)){requireAdminAuth(req,res);return true}
+   if(setup&&!isOwnerAuthed(req)){
+    if(req.method==='GET'){res.writeHead(302,{Location:'/admin/two-factor?next=%2Fadmin%2Fmanager-setup','Cache-Control':'no-store'});res.end();}
+    else json(401,{ok:false,message:'Owner admin session expired. Open Manager setup and complete Admin verification again.',loginUrl:'/admin/two-factor?next=%2Fadmin%2Fmanager-setup'});
+    return true;
+   }
+   if(setup)establishAdminSession(req,res);
    if(req.method==='GET'&&(route==='/manager'||route==='/admin/manager-setup')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'manager-login.html')));return true}
    if(req.method!=='POST')fail('Method not allowed.',405);
    if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)fail('Request origin is not allowed.',403);

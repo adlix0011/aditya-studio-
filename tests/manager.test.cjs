@@ -49,3 +49,14 @@ test('Manager can edit other editors work, profiles and Studio IP; normal editor
  assert.equal((await call('/api/editor/team')).data.team.some(x=>x.scope===':studio-manager'),false);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+test('Manager setup redirects through owner verification and persists owner session',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'manager-setup-auth-'));let established=0;
+ const auth=createManager({dataDir:dir,getDb:()=>null,mongoConfigured:()=>false,readBody:async r=>r.body,isOwnerAuthed:r=>r.headers.authorization==='owner',requireAdminAuth:()=>{throw Error('Must not challenge setup API')},establishAdminSession:(req,res)=>{established++;res.setHeader('Set-Cookie',['owner-session=valid; Path=/; HttpOnly'])}});
+ async function call(method,authorized=false){let status,headers={},body;await auth.handle({url:method==='GET'?'/admin/manager-setup':'/api/manager/setup',method,headers:{authorization:authorized?'owner':'','user-agent':'Windows NT 10.0','content-type':'application/json'},socket:{},body:{mobile:'7024230041',password:'0042'}},{setHeader:(k,v)=>headers[k]=v,getHeader:k=>headers[k],writeHead:(s,h)=>{status=s;Object.assign(headers,h)},end:v=>body=v});return {status,headers,body}}
+ try{
+ const anonymous=await call('GET');assert.equal(anonymous.status,302);assert.equal(anonymous.headers.Location,'/admin/two-factor?next=%2Fadmin%2Fmanager-setup');assert.equal(anonymous.headers['WWW-Authenticate'],undefined);
+ const api=await call('POST');assert.equal(api.status,401);assert.equal(JSON.parse(api.body).ok,false);assert.equal(api.headers['WWW-Authenticate'],undefined);
+ assert.equal((await call('GET',true)).status,200);assert.equal(established,1);
+ const saved=await call('POST',true);assert.equal(saved.status,200);assert.equal(established,2);assert.ok(saved.headers['Set-Cookie'].some(x=>x.startsWith('owner-session=')));assert.ok(saved.headers['Set-Cookie'].some(x=>x.startsWith('as_manager_pc=')));
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
