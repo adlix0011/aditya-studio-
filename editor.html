@@ -725,6 +725,7 @@ const time=d=>d?Date.parse(d+'+05:30'):Infinity,local=d=>new Date(d+19800000).to
 const fmt=(d,o)=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',...o})
 const date=d=>!d?'Not set':fmt(time(d),{day:'numeric',month:'short',year:'numeric'})+'<small>'+fmt(time(d),{hour:'numeric',minute:'2-digit',hour12:true})+'</small>'
 const level=r=>r.state==='Completed'?4:time(r.due)<=Date.now()?3:r.state==='Processing'?2:1
+const matchesWorkFilter=(r,selected)=>selected===0||(selected===1?r.state!=='Completed':level(r)===selected)
 function countdown(r){
  if(level(r)===4)return 'Finished'
  if(!r.due)return 'Not set'
@@ -773,10 +774,10 @@ form.elements.state.innerHTML=options(states)
 function render(){
  document.querySelectorAll('[data-filter]').forEach(b=>{const i=Number(b.dataset.filter);
  b.setAttribute('aria-pressed',filter===i)
- b.querySelector('b').textContent=failed||loading?'–':i?rows.filter(r=>level(r)===i).length:rows.length
+ b.querySelector('b').textContent=failed||loading?'–':i?rows.filter(r=>matchesWorkFilter(r,i)).length:rows.length
  })
  const q=$('#search').value.trim().toLowerCase(),sort=$('#sort').selectedIndex
- let view=rows.filter(r=>(!filter||level(r)===filter)&&(!$('#type').selectedIndex||jobType(r.kind)===$('#type').value)&&[r.title,r.client,r.kind,r.notes,r.editor,r.rawPath,r.editPath].join(' ').toLowerCase().includes(q))
+ let view=rows.filter(r=>matchesWorkFilter(r,filter)&&(!$('#type').selectedIndex||jobType(r.kind)===$('#type').value)&&[r.title,r.client,r.kind,r.notes,r.editor,r.rawPath,r.editPath].join(' ').toLowerCase().includes(q))
  if(sort!==2)view.sort((a,b)=>(level(a)===4)-(level(b)===4)|| (sort?time(a.start)-time(b.start):time(a.due)-time(b.due)))
  $('#count').textContent=view.length
  $('#list').innerHTML=view.map((r,i)=>row(r,i)).join('')
