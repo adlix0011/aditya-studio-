@@ -720,7 +720,7 @@ const icon=k=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)))
 const labels=Object.keys(icons).slice(0,5),states=['Posted','Processing','Completed']
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let rows=[],filter=0,editing=null,loading=true,failed=false,loadError='',busy=false,epoch=0
+let rows=[],filter=1,editing=null,loading=true,failed=false,loadError='',busy=false,epoch=0
 const time=d=>d?Date.parse(d+'+05:30'):Infinity,local=d=>new Date(d+19800000).toISOString().slice(0,16)
 const fmt=(d,o)=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',...o})
 const date=d=>!d?'Not set':fmt(time(d),{day:'numeric',month:'short',year:'numeric'})+'<small>'+fmt(time(d),{hour:'numeric',minute:'2-digit',hour12:true})+'</small>'
@@ -733,7 +733,7 @@ function countdown(r){
  return (t>=86400?Math.floor(t/86400)+'d ':'')+pad(Math.floor(t/3600)%24)+':'+pad(Math.floor(t/60)%60)+':'+pad(t%60)+(level(r)===3?' late':' left')
 }
 const options=(list,val)=>list.map(k=>'<option '+(val===k?'selected':'')+'>'+k+'</option>').join('')
-$('#cards').innerHTML=labels.map((k,i)=>'<button class="c'+i+'" data-filter="'+i+'"><i>'+icon(k)+'</i><span>'+k+'<b>0</b></span></button>').join('')
+$('#cards').innerHTML=[1,2,3,4,0].map(i=>{const k=labels[i];return '<button class="c'+i+'" data-filter="'+i+'"><i>'+icon(k)+'</i><span>'+k+'<b>0</b></span></button>'}).join('')
 const types=Array.from(awardRules.keys())
 const editorField=form.elements.editorId
 function fillEditors(r){
@@ -771,7 +771,7 @@ form.elements.kind.innerHTML=options(types)
 $('#type').innerHTML=options(['All types',...types])
 form.elements.state.innerHTML=options(states)
 function render(){
- document.querySelectorAll('[data-filter]').forEach((b,i)=>{
+ document.querySelectorAll('[data-filter]').forEach(b=>{const i=Number(b.dataset.filter);
  b.setAttribute('aria-pressed',filter===i)
  b.querySelector('b').textContent=failed||loading?'–':i?rows.filter(r=>level(r)===i).length:rows.length
  })
@@ -786,7 +786,7 @@ function render(){
  $('#action').textContent=failed?'Retry':'Clear filters'
  $('#action').hidden=loading||(!failed&&!rows.length)
 }
-function reset(){filter=0;$('#type').selectedIndex=0;$('#search').value='';render()}
+function reset(){filter=1;$('#type').selectedIndex=0;$('#search').value='';render()}
 for(const mode of form.querySelectorAll('[data-date-mode]'))mode.onchange=()=>{const field=form.elements[mode.dataset.dateMode];field.disabled=mode.value==='none';if(field.disabled)field.value='';};
 function openWork(r,readOnly=false){
  dlg.classList.toggle('viewOnly',readOnly);
