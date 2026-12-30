@@ -444,15 +444,17 @@ function assigned(r,team){
  const hits=team.filter(u=>cleanName(u.fullName)===cleanName(r.editor))
  return hits.length===1?hits[0]:null
 }
+function assignedAll(r,team){const ids=Array.isArray(r.editorIds)&&r.editorIds.length?r.editorIds:[r.editorId];const found=ids.map(id=>team.find(u=>editorId(u)===id)).filter(Boolean);return found.length?found:(assigned(r,team)?[assigned(r,team)]:[])}
 function istDate(ms=Date.now()){return new Date(ms+19800000).toISOString().slice(0,10)}
 function totals(team,lists){
  const seen=new Set(),result=team.map(user=>({id:editorId(user),name:user.fullName,createdAt:user.createdAt||'',attendance:Number.isFinite(user.attendancePoints)?user.attendancePoints:10*new Set(user.presentDays||[]).size,work:0,jobs:0}))
  for(const list of lists)for(const job of list){
  if(job.state!=='Completed'||seen.has(job.id))continue
- const editor=assigned(job,team),points=awardRules.get(jobType(job.kind))
- if(!editor||!points)continue
+ const editorsForJob=assignedAll(job,team),points=awardRules.get(jobType(job.kind))
+ if(!editorsForJob.length||!points)continue
  seen.add(job.id)
- const score=result.find(s=>s.id===editorId(editor));score.work+=points;score.jobs++
+ const base=Math.floor(points/editorsForJob.length),extra=points%editorsForJob.length
+ editorsForJob.forEach((editor,index)=>{const score=result.find(s=>s.id===editorId(editor));if(score){score.work+=base+(index<extra?1:0);score.jobs++}})
  }
  result.forEach(s=>s.points=s.work+s.attendance)
  result.sort((a,b)=>{
@@ -549,9 +551,9 @@ function linkFor(path,label){
  return url?'<a class="quick" href="'+esc(url)+'" target="_blank" rel="noopener" title="Open File · '+esc(path)+'">'+label+'</a>':'<span class="missing">'+label+'</span>'
 }
 function row(r,themeIndex=0){
- const own=managerMode||(r.editorId?r.editorId===scope:(!r.ownerScope||r.ownerScope===scope))
+ const assignedIds=Array.isArray(r.editorIds)&&r.editorIds.length?r.editorIds:[r.editorId].filter(Boolean),own=managerMode||(assignedIds.length?assignedIds.includes(scope):(!r.ownerScope||r.ownerScope===scope))
  const img=photoOK(r.photo)?'<button class="zoomBtn" aria-label="View photo"><img loading="lazy" src="'+r.photo+'" alt=""></button>':'<button class="noPhoto" aria-label="Add photo">'+icon('plus')+'</button>'
- const info=[r.title,r.client,r.kind].filter(Boolean).join(' · '),assigned=editors.find(u=>editorId(u)===r.editorId),editorName=r.editor||assigned?.fullName||'—',editorPhoto=assigned?.photo&&photoOK(assigned.photo)?'<img src="'+assigned.photo+'" alt="">':'<span>'+esc(editorName.split(/\s+/).map(x=>x[0]).slice(0,2).join(''))+'</span>'
+ const info=[r.title,r.client,r.kind].filter(Boolean).join(' · '),assigned=editors.find(u=>editorId(u)===r.editorId),editorName=Array.isArray(r.editorNames)&&r.editorNames.length?r.editorNames.join(', '):(r.editor||assigned?.fullName||'—'),editorPhoto=assigned?.photo&&photoOK(assigned.photo)?'<img src="'+assigned.photo+'" alt="">':'<span>'+esc(editorName.split(/\s+/).map(x=>x[0]).slice(0,2).join(''))+'</span>'
  const editorCell='<div class="clip editorCell" title="'+esc(editorName)+'"><span class="editorAvatar">'+editorPhoto+'</span><span class="editorName">'+esc(editorName)+'</span></div>'
  return '<article class="c'+level(r)+'" data-id="'+r.id+'" data-theme="'+(themeIndex%5)+'">'+img+'<button class="details" title="'+esc(info)+'"><strong>'+esc(r.title)+'</strong><small>'+esc(r.client||r.kind||'')+'</small></button>'+editorCell+'<div class="fileLinks">'+linkFor(r.rawPath,'Raw')+linkFor(r.editPath,'Edited')+'</div>'+['start','due'].map(k=>'<time title="'+esc(r[k].replace('T',' '))+' IST">'+fmt(time(r[k]),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false})+'</time>').join('')+'<div class="timer"><span>'+countdown(r)+'</span></div><div class="status"><select aria-label="Update status" '+(!own||busy?'disabled':'')+'>'+options(states,r.state)+'</select></div><button aria-label="Edit work" class="edit" '+(!own?'disabled':'')+'>'+icon('edit')+'</button></article>'
 }
@@ -737,6 +739,7 @@ const options=(list,val)=>list.map(k=>'<option '+(val===k?'selected':'')+'>'+k+'
 $('#cards').innerHTML=[1,2,3,4,0].map(i=>{const k=labels[i];return '<button class="c'+i+'" data-filter="'+i+'"><i>'+icon(k)+'</i><span>'+k+'<b>0</b></span></button>'}).join('')
 const types=Array.from(awardRules.keys())
 const editorField=form.elements.editorId
+editorField.multiple=true;editorField.size=4;editorField.setAttribute('aria-label','Editors (select one or more)')
 function fillEditors(r){
  const who=r&&assigned(r,editors)
  editorField.replaceChildren(new Option('Select editor',''))
@@ -744,7 +747,8 @@ function fillEditors(r){
  const dup=editors.filter(a=>cleanName(a.fullName)===cleanName(u.fullName)).length>1
  editorField.add(new Option(u.fullName+(dup?' · '+(i+1):'')+(u.scope===scope?' (You)':''),editorId(u)))
  })
- if(who)editorField.value=editorId(who)
+ if(r&&Array.isArray(r.editorIds))Array.from(editorField.options).forEach(o=>o.selected=r.editorIds.includes(o.value))
+ else if(who)editorField.value=editorId(who)
  else if(r?.editor){
  editorField.add(new Option(r.editor+' (unlinked)','unlinked'));editorField.value='unlinked'
  }
@@ -835,9 +839,9 @@ async function save(data,modal){
 form.onsubmit=e=>{
  e.preventDefault()
  const d=Object.fromEntries(new FormData(form));d.title=d.title.trim();d.start=d.start||'';d.due=d.due||''
- const editor=editors.find(u=>editorId(u)===d.editorId)
- if(d.state==='Completed'&&!editor){$('#error').textContent='Select a registered editor to complete this work.';return}
- d.editor=editor?.fullName||(d.editorId==='unlinked'?editing?.editor:'')||'';d.editorId=editor?editorId(editor):''
+ const editorIds=Array.from(editorField.selectedOptions).map(o=>o.value).filter(Boolean),selectedEditors=editorIds.map(id=>editors.find(u=>editorId(u)===id)).filter(Boolean)
+ if(d.state==='Completed'&&!selectedEditors.length){$('#error').textContent='Select a registered editor to complete this work.';return}
+ d.editorIds=editorIds;d.editorNames=selectedEditors.map(u=>u.fullName);d.editor=selectedEditors.map(u=>u.fullName).join(', ');d.editorId=editorIds[0]||''
  if(!d.title||(d.start&&d.due&&d.start>d.due)){$('#error').textContent=!d.title?'Enter a work title.':'Due time must be on or after the start.';return}
  if(!busy&&!$("#save").disabled)save({...editing,...d,photo},true)
 }

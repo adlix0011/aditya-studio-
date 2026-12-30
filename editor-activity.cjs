@@ -7,7 +7,7 @@ module.exports=function changes(kind,before,after,owner){
   for(const id of new Set([...old.keys(),...next.keys()])){
    const a=old.get(id),b=next.get(id);if(JSON.stringify(a)===JSON.stringify(b))continue;
    const fields=['title','client','kind','state','editorId','start','due','notes','rawPath','editPath','photo'].filter(key=>a?.[key]!==b?.[key]);
-   const delta={};for(const [item,sign] of [[a,-1],[b,1]])if(item?.state==='Completed'){const scope=item.editorId||owner;delta[scope]=(delta[scope]||0)+sign*(awards[item.kind]||0)}
+   const delta={};for(const [item,sign] of [[a,-1],[b,1]])if(item?.state==='Completed'){const scopes=Array.isArray(item.editorIds)&&item.editorIds.length?item.editorIds:[item.editorId||owner];const award=awards[item.kind]||0;const base=Math.floor(award/scopes.length),extra=award%scopes.length;scopes.forEach((scope,i)=>{delta[scope]=(delta[scope]||0)+sign*(base+(i<extra?1:0))})}
    events.push({type:'work',message:(b?(a?'Updated: ':'Created: '):'Deleted: ')+(b||a).title,fields,pointChanges:Object.entries(delta).filter(([,v])=>v).map(([scope,delta])=>({scope,delta}))});
   }
  }

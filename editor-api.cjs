@@ -43,9 +43,10 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
   function work(input,old,team){
     const title=text(input.title,300),start=text(input.start,40),due=text(input.due,40),state=text(input.state,30);
     if(!title||(start&&!Number.isFinite(Date.parse(start)))||(due&&!Number.isFinite(Date.parse(due)))||(start&&due&&Date.parse(start)>Date.parse(due))||!['Posted','Processing','Completed'].includes(state))fail('Check work title, dates and status.');
-    const selected=team.find(x=>(x.scope||'')===input.editorId);
-    if(state==='Completed'&&!selected)fail('Choose a registered editor.');
-    return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorId:selected?.scope||'',editor:selected?.fullName||'',updatedAt:new Date().toISOString()};
+    const ids=Array.isArray(input.editorIds)?input.editorIds:[input.editorId].filter(Boolean);
+    const selected=ids.map(id=>team.find(x=>(x.scope||'')===id)).filter(Boolean);
+    if(state==='Completed'&&!selected.length)fail('Choose a registered editor.');
+    return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorIds:selected.map(x=>x.scope),editorNames:selected.map(x=>x.fullName),editorId:selected[0]?.scope||'',editor:selected[0]?.fullName||'',updatedAt:new Date().toISOString()};
   }
   return async(req,res)=>{
     const url=new URL(req.url,'http://localhost');const admin=url.pathname.startsWith('/admin/editor-accounts');if(!admin&&!url.pathname.startsWith('/api/editor/'))return false;
@@ -231,8 +232,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
               if(match){targetScope=member.scope;items=memberItems;previous=match;break;}
             }
           }
-          const taggedScope=previous?.editorId||targetScope;
-          if(body.id&&user.role!=='manager'&&taggedScope!==user.scope)fail('Only the editor tagged on this work can change it.',403);
+          const taggedScopes=Array.isArray(previous?.editorIds)&&previous.editorIds.length?previous.editorIds:[previous?.editorId||targetScope];
+          if(body.id&&user.role!=='manager'&&!taggedScopes.includes(user.scope))fail('Only an editor tagged on this work can change it.',403);
           if(body.id&&(!previous||previous.rev!==body.rev))fail('This work changed. Refresh and reopen it.',409);
           const item=work(body,previous,await list('accounts'));if(previous)items[items.indexOf(previous)]=item;else items.unshift(item);
           await put('work',targetScope,{items});return {ok:true,item};
