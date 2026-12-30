@@ -46,7 +46,8 @@ module.exports=function createEditorApi({dataDir,getDb,mongoConfigured,readBody,
     const ids=Array.isArray(input.editorIds)?input.editorIds:[input.editorId].filter(Boolean);
     const selected=ids.map(id=>team.find(x=>(x.scope||'')===id)).filter(Boolean);
     if(state==='Completed'&&!selected.length)fail('Choose a registered editor.');
-    return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorIds:selected.map(x=>x.scope),editorNames:selected.map(x=>x.fullName),editorId:selected[0]?.scope||'',editor:selected[0]?.fullName||'',updatedAt:new Date().toISOString()};
+    const pc=['PC 1','PC 2'].includes(text(input.pc,10))?text(input.pc,10):'';
+    return {id:old?.id||crypto.randomUUID(),rev:(old?.rev||0)+1,title,start,due,state,pc,kind:text(input.kind,100),client:text(input.client,200),notes:text(input.notes,10000),rawPath:text(input.rawPath,1000),editPath:text(input.editPath,1000),photo:photo(input.photo),editorIds:selected.map(x=>x.scope),editorNames:selected.map(x=>x.fullName),editorId:selected[0]?.scope||'',editor:selected[0]?.fullName||'',updatedAt:new Date().toISOString()};
   }
   return async(req,res)=>{
     const url=new URL(req.url,'http://localhost');const admin=url.pathname.startsWith('/admin/editor-accounts');if(!admin&&!url.pathname.startsWith('/api/editor/'))return false;
