@@ -739,7 +739,7 @@ const options=(list,val)=>list.map(k=>'<option '+(val===k?'selected':'')+'>'+k+'
 $('#cards').innerHTML=[1,2,3,4,0].map(i=>{const k=labels[i];return '<button class="c'+i+'" data-filter="'+i+'"><i>'+icon(k)+'</i><span>'+k+'<b>0</b></span></button>'}).join('')
 const types=Array.from(awardRules.keys())
 const editorField=form.elements.editorId
-editorField.multiple=true;editorField.size=4;editorField.setAttribute('aria-label','Editors (select one or more)');editorField.insertAdjacentHTML('afterend','<button type="button" id="addEditor" style="margin-top:7px">＋ Add editor</button><small id="editorPickerHint" style="display:block;color:#b9a7ff;margin-top:6px">Select one or more editors. Use Ctrl/Cmd + click to add another editor.</small>');document.querySelector('#addEditor').onclick=()=>editorField.focus()
+editorField.multiple=true;editorField.size=1;editorField.setAttribute('aria-label','Primary editor');editorField.insertAdjacentHTML('afterend','<button type="button" id="addEditor" style="margin-top:7px">＋ Add editor</button><small id="editorPickerHint" style="display:block;color:#b9a7ff;margin-top:6px">Primary editor is shown above. Click Add editor to choose additional editors.</small>');document.querySelector('#addEditor').onclick=()=>{editorField.size=4;editorField.focus();document.querySelector('#editorPickerHint').textContent='Select another editor with Ctrl/Cmd + click to keep the first editor.'}
 function fillEditors(r){
  const who=r&&assigned(r,editors)
  editorField.replaceChildren(new Option('Select editor',''))
